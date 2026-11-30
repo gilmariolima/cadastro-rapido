@@ -21,6 +21,13 @@ test('monta texto, pausa, tecla e lista o que fica à mão', () => {
   assert.deepEqual(r.aMao, ['Município (F2)'])
 })
 
+test('cada comando sabe de qual campo veio', () => {
+  const r = montarComandos(roteiroTeste, { nascimento: '26/08/1967', nome: 'X' })
+  assert.equal(r.campos.length, r.comandos.length)
+  assert.equal(r.campos[0], 'nascimento')
+  assert.equal(r.campos[3], 'nome')
+})
+
 test('modo calibrar digita números em sequência', () => {
   const r = montarComandos(roteiroTeste, { nascimento: '26/08/1967', nome: 'X' }, { calibrar: true })
   assert.deepEqual(r.comandos.filter((c) => 'texto' in c).map((c) => c.texto), ['1', '2'])

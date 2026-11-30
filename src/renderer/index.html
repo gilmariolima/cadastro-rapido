@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'">
+<title>Cadastro Rápido</title>
+<link rel="stylesheet" href="tela.css">
+</head>
+<body>
+<header class="topo">
+  <div id="soltar" class="soltar" tabindex="0">
+    <strong>Solte aqui o contrato e o cartão CNPJ</strong>
+    <span>PDF, Word ou fotos (JPG/PNG) · ou <button id="escolher" type="button" class="link">escolha os arquivos</button></span>
+    <input id="arquivos" type="file" multiple accept=".pdf,.docx,.jpg,.jpeg,.png,.txt" hidden>
+  </div>
+  <div class="lateral">
+    <label class="linha">
+      <span>Sem cartão? CNPJ</span>
+      <input id="cnpj" inputmode="numeric" placeholder="00.000.000/0000-00">
+      <button id="buscar" type="button">Buscar na Receita</button>
+    </label>
+    <label class="linha">
+      <span>Fichas recentes</span>
+      <select id="recentes"><option value="">—</option></select>
+    </label>
+  </div>
+</header>
+
+<section id="avisos" class="avisos" aria-live="polite"><p class="vazio">Nenhuma ficha aberta.</p></section>
+
+<main id="ficha" class="ficha"></main>
+
+<footer class="rodape">
+  <p id="status" class="status" aria-live="polite">Pronto.</p>
+  <div class="controles">
+    <label>Pausa <input id="pausa" type="number" min="50" max="1000" step="50" value="150"> ms</label>
+    <label><input id="calibrar" type="checkbox"> Modo calibrar</label>
+    <button id="importar" type="button">Importar roteiro</button>
+    <button id="exportar" type="button">Exportar roteiros</button>
+  </div>
+</footer>
+<script src="tela.js"></script>
+</body>
+</html>

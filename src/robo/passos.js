@@ -21,18 +21,22 @@ function formatar(valor, formato) {
 
 function montarComandos(roteiro, dados, { calibrar = false } = {}) {
   const comandos = []
+  const campos = []
   const aMao = []
   const pausa = roteiro.pausa ?? 150
   let contador = 0
+  let campoAtual = ''
 
-  const digitar = (texto) => {
-    comandos.push({ texto }, { pausa })
+  const empurrar = (...cmds) => {
+    for (const c of cmds) { comandos.push(c); campos.push(campoAtual) }
   }
+  const digitar = (texto) => empurrar({ texto }, { pausa })
 
   const rodar = (passos, contexto) => {
     for (const p of passos) {
       if ('campo' in p) {
         contador++
+        campoAtual = p.campo
         if (calibrar) { digitar(String(contador)); continue }
         let valor
         if (contexto && p.campo === 'socio.cpf') valor = pegar(dados, `socios.${contexto.socio}.cpf`)
@@ -43,9 +47,9 @@ function montarComandos(roteiro, dados, { calibrar = false } = {}) {
       } else if ('fixo' in p) {
         digitar(String(p.fixo))
       } else if ('tecla' in p) {
-        comandos.push({ tecla: p.tecla })
+        empurrar({ tecla: p.tecla })
       } else if ('atalho' in p) {
-        comandos.push({ atalho: p.atalho }, { pausa })
+        empurrar({ atalho: p.atalho }, { pausa })
       } else if ('pular' in p) {
         if (!aMao.includes(p.pular)) aMao.push(p.pular)
       } else if ('repetir' in p) {
@@ -55,7 +59,7 @@ function montarComandos(roteiro, dados, { calibrar = false } = {}) {
   }
 
   rodar(roteiro.passos || [], null)
-  return { comandos, aMao }
+  return { comandos, campos, aMao }
 }
 
 // O pedaço da ficha que cada tela usa.
