@@ -105,4 +105,75 @@ function lerSocios(texto) {
   return socios
 }
 
-module.exports = { lerSocios, trechoVigente, lerEndereco, capitalizar, semHifenizacao }
+const NOME_MAIUSCULO = "[A-ZÀ-Ý][A-ZÀ-Ý'’]*(?:\\s+[A-ZÀ-Ý][A-ZÀ-Ý'’]*)*"
+const DATA = '(\\d{2}\\/\\d{2}\\/\\d{4}|\\d{1,2}\\s*º?\\s+de\\s+\\p{L}+\\s+de\\s+\\d{4})'
+
+function paraData(s) {
+  return /\//.test(s) ? s : dataExtensoParaBr(s)
+}
+
+function escaparRegex(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function lerRazaoSocial(trecho) {
+  const linha = trecho.split('\n').map((l) => l.trim())
+    .find((l) => /^[A-ZÀ-Ý0-9][A-ZÀ-Ý0-9 .&'’\-/]*\b(LTDA|S\.?\/?A|EIRELI|EPP|ME)\.?$/.test(l))
+  return linha ? linha.replace(/\.$/, '') : ''
+}
+
+function lerSede(n) {
+  const estabelecida = n.match(/sede social estabelecida\s+(?:na|no|à|em)\s+(.*)/i)
+  if (estabelecida) return lerEndereco(estabelecida[1])
+  const sede = n.match(/(?:com sede|terá sede|tem sede|sede da sociedade será)\s+(?:à|na|no|em)?\s*(.*)/i)
+  return lerEndereco(sede ? sede[1] : '')
+}
+
+function lerCapital(n, socios) {
+  const capital = { total: null, valorQuota: null, totalQuotas: null, quotas: {}, integralizado: null }
+  const m = n.match(/capital social (?:é|será) de R\$\s*([\d.,]+)[^]*?dividido em\s*([\d.]+)[^]*?(?:quotas|cotas)\s+de\s+R\$\s*([\d.,]+)/i)
+  if (!m) return capital
+  capital.total = Number(m[1].replace(/\./g, '').replace(',', '.'))
+  capital.totalQuotas = Number(m[2].replace(/\./g, ''))
+  capital.valorQuota = Number(m[3].replace(/\./g, '').replace(',', '.'))
+  const clausula = n.slice(m.index, m.index + 600)
+  if (/totalmente\s+(?:subscritas\s+e\s+)?integralizad/i.test(clausula)) capital.integralizado = true
+  for (const s of socios) {
+    const linha = n.match(new RegExp(`${escaparRegex(s.nome)}\\s+R\\$\\s*[\\d.,]+\\s+([\\d.]+)`))
+    if (linha && s.cpf) capital.quotas[s.cpf] = Number(linha[1].replace(/\./g, ''))
+  }
+  return capital
+}
+
+function lerAdministrador(n, socios) {
+  const m = n.match(new RegExp(`administração[^.]*?exercida\\s+(?:pel[ao]s?|por)\\s+(?:sóci[ao]s?\\s+)?(?:administrador[a]?\\s+)?(${NOME_MAIUSCULO})`, 'u'))
+  if (!m) return ''
+  const socio = socios.find((s) => s.nome === m[1] || m[1].startsWith(s.nome) || s.nome.startsWith(m[1]))
+  return socio ? socio.cpf : ''
+}
+
+// Lê o contrato inteiro. Campo não achado = '', null ou [] — nunca lança.
+function lerContrato(texto) {
+  const bruto = String(texto ?? '')
+  const vigente = semHifenizacao(trechoVigente(bruto))
+  const n = normalizar(vigente)
+  const socios = lerSocios(bruto)
+  const cnpj = normalizar(bruto).match(/CNPJ[^\d]{0,30}([\d./\-]{14,18})/i)
+  const inicio = n.match(new RegExp(`(?:in[ií]cio d[ae]s? (?:suas )?(?:operações|atividades)|iniciar[áa] (?:suas )?(?:operações|atividades))[^.]*?em\\s+${DATA}`, 'iu'))
+  const assinaturas = [...n.matchAll(new RegExp(`[\\p{L} ]+?\\s*[-–]\\s*[A-Z]{2}\\s*,\\s*${DATA}`, 'gu'))]
+  const administradorCpf = lerAdministrador(n, socios)
+  for (const s of socios) s.administrador = !!administradorCpf && s.cpf === administradorCpf
+  return {
+    razaoSocial: lerRazaoSocial(vigente),
+    cnpj: cnpj ? soDigitos(cnpj[1]) : '',
+    socios,
+    sede: lerSede(n),
+    cnaes: [...new Set(n.match(/\b\d{4}-\d\/\d{2}\b/g) || [])],
+    capital: lerCapital(n, socios),
+    administradorCpf,
+    inicioAtividades: inicio ? paraData(inicio[1]) : '',
+    dataContrato: assinaturas.length ? paraData(assinaturas[assinaturas.length - 1][1]) : '',
+  }
+}
+
+module.exports = { lerSocios, lerContrato, trechoVigente, lerEndereco, capitalizar, semHifenizacao }
