@@ -9,10 +9,19 @@ const PROFISSOES = {
 }
 const LOGRADOURO = '(?:Rua|R\\.|Avenida|Av\\.?|Travessa|Tv\\.|Rodovia|Alameda|Praça|Estrada|Vila|Largo|Quadra)'
 
-// Texto a partir da consolidação, quando houver (é o texto que vale hoje).
+// Tira o acento sem mudar o tamanho do texto (os índices continuam valendo no original).
+function semAcentoMesmoTamanho(s) {
+  return [...String(s ?? '')].map((c) => (c.length === 1 ? c.normalize('NFD')[0] : c)).join('')
+}
+
+// Texto a partir do título da consolidação, quando houver (é o texto que vale hoje).
+// Só vale título no começo de linha, com ou sem acento; "consolidação" no meio de uma frase não conta.
 function trechoVigente(texto) {
-  const i = texto.toUpperCase().lastIndexOf('CONSOLIDAÇÃO')
-  return i >= 0 ? texto.slice(i) : texto
+  const plano = semAcentoMesmoTamanho(texto)
+  const titulos = [...plano.matchAll(/(?:^|\n)[ \t]*(CONSOLIDACAO)\b/g)]
+  if (!titulos.length) return texto
+  const ultimo = titulos[titulos.length - 1]
+  return texto.slice(ultimo.index + ultimo[0].indexOf('CONSOLIDACAO'))
 }
 
 // Desfaz só a hifenização, preservando as quebras de linha (o nome não atravessa linhas).
@@ -30,18 +39,23 @@ function semAcento(s) {
 }
 
 // "Rua das Flores n.º 100, apto 2, bairro Centro, CEP 60.000-100[, em Caucaia-CE]"
+// O trecho entre o número e o CEP é curto (até 120 letras): não pula para outro endereço do texto.
+// Sem a palavra "bairro", o bairro é o último pedaço antes do CEP.
 function lerEndereco(trecho) {
-  const re = new RegExp(`(${LOGRADOURO}[^,]*?)\\s*,?\\s*n\\.º\\s*([^,\\s]+)\\s*,\\s*(?:(.*?)\\s*,\\s*)?bairro\\s+([^,]+?)\\s*,\\s*CEP\\s*([\\d.\\-]+)(?:\\s*,?\\s*(?:em|na cidade de)\\s+([^,.]+?)\\s*[-/]\\s*([A-Z]{2})\\b)?`, 'iu')
+  const re = new RegExp(`(${LOGRADOURO}[^,]*?)\\s*,?\\s*n\\.º\\s*([^,\\s]+)\\s*,\\s*([^]{0,120}?)\\s*,?\\s*CEP\\s*([\\d.\\-]{8,10})(?:\\s*,?\\s*(?:em|na cidade de)\\s+([^,.]+?)\\s*[-/]\\s*([A-Z]{2})\\b)?`, 'iu')
   const m = trecho.match(re)
   if (!m) return { logradouro: '', numero: '', complemento: '', bairro: '', municipio: '', uf: '', cep: '' }
+  const partes = m[3].split(',').map((p) => p.trim()).filter(Boolean)
+  let i = partes.findIndex((p) => /^bairro\s/i.test(p))
+  if (i < 0) i = partes.length - 1
   return {
     logradouro: m[1].trim(),
     numero: m[2].trim(),
-    complemento: (m[3] || '').trim(),
-    bairro: m[4].trim(),
-    municipio: (m[6] || '').trim(),
-    uf: (m[7] || '').toUpperCase(),
-    cep: soDigitos(m[5]),
+    complemento: partes.slice(0, Math.max(i, 0)).join(', '),
+    bairro: i >= 0 ? partes[i].replace(/^bairro\s+/i, '') : '',
+    municipio: (m[5] || '').trim(),
+    uf: (m[6] || '').toUpperCase(),
+    cep: soDigitos(m[4]),
   }
 }
 
@@ -56,7 +70,7 @@ function lerQualificacao(nome, bloco) {
   const nascExtenso = nasc ? null : b.match(/nascid[ao] em\s+([^,]+?\d{4})/i)
   const prof = b.match(/nascid[ao] em\s+[^,]+,\s*([^,]+?)\s*,/i)
   const rg = b.match(/identidade\s*(?:n\.º)?\s*([\dA-Z.\-]+)\s+([A-Z]{2,8})\s*[/-]\s*([A-Z]{2})\b/i)
-  const cpf = b.match(/CPF(?:\/MF)?\s*(?:sob o\s*)?(?:n\.º)?\s*([\d.\-]{11,14})/i)
+  const cpf = b.match(/CPF(?:\/M[EF])?\s*:?\s*(?:sob\s+(?:o\s+)?)?(?:n(?:\.º|º|°|\.)?\s*)?((?:\d[\s.\-]?){10}\d)/i)
   const residencia = b.match(/residente[^]*$/i)
   const endereco = lerEndereco(residencia ? residencia[0] : '')
   if (residencia && /nesta capital/i.test(residencia[0].slice(0, 80))) endereco.municipio = ''
@@ -79,10 +93,20 @@ function lerQualificacao(nome, bloco) {
   }
 }
 
+// Linhas de título que podem grudar no começo do nome quando ele atravessa linha.
+const TITULO = /^(?:CLÁUSULA|CLAUSULA|CONTRATO|CONSOLIDA|ALTERA|ADITIVO|INSTRUMENTO)|\b(?:LTDA|EIRELI|EPP|ME|S\/?A)\.?$/
+
+function limparNome(bruto) {
+  const linhas = bruto.split(/[ \t]*\n[ \t]*/)
+  while (linhas.length > 1 && TITULO.test(linhas[0].trim())) linhas.shift()
+  return linhas.join(' ').replace(/\s+/g, ' ').trim()
+}
+
 // Cada "NOME EM MAIÚSCULAS, brasileira…" até o CEP da residência vira um sócio.
 function lerSocios(texto) {
   const t = semHifenizacao(trechoVigente(String(texto ?? '')))
-  const nomeRe = /([A-ZÀ-Ý][A-ZÀ-Ý'’]*(?:[ \t]+[A-ZÀ-Ý][A-ZÀ-Ý'’]*)+)\s*,\s*(?:brasileir|estrangeir|portugu|naturalizad)/g
+  // O nome pode quebrar em uma linha (PDF justificado, OCR); título acima dele é descartado depois.
+  const nomeRe = /([A-ZÀ-Ý][A-ZÀ-Ý'’]*(?:(?:[ \t]+|[ \t]*\n[ \t]*)[A-ZÀ-Ý][A-ZÀ-Ý'’]*)+)\s*,\s*(?:brasileir|estrangeir|portugu|naturalizad)/g
   const socios = []
   const vistos = new Set()
   for (const m of t.matchAll(nomeRe)) {
@@ -96,7 +120,7 @@ function lerSocios(texto) {
       const mm = r.slice(fim).match(/residente[^]*?CEP\s*[\d.\-]{8,10}(?:\s*,?\s*(?:em|na cidade de)\s+[^,.]+?\s*[-/]\s*[A-Z]{2}\b)?/i)
       bloco = r.slice(0, fim + mm[0].length)
     }
-    const socio = lerQualificacao(m[1].replace(/\s+/g, ' ').trim(), bloco)
+    const socio = lerQualificacao(limparNome(m[1]), bloco)
     const chave = socio.cpf || socio.nome
     if (vistos.has(chave)) continue
     vistos.add(chave)
@@ -105,7 +129,6 @@ function lerSocios(texto) {
   return socios
 }
 
-const NOME_MAIUSCULO = "[A-ZÀ-Ý][A-ZÀ-Ý'’]*(?:\\s+[A-ZÀ-Ý][A-ZÀ-Ý'’]*)*"
 const DATA = '(\\d{2}\\/\\d{2}\\/\\d{4}|\\d{1,2}\\s*º?\\s+de\\s+\\p{L}+\\s+de\\s+\\d{4})'
 
 function paraData(s) {
@@ -142,17 +165,41 @@ function lerCapital(n, socios) {
   const clausula = n.slice(m.index, m.index + 600)
   if (/totalmente\s+(?:subscritas\s+e\s+)?integralizad/i.test(clausula)) capital.integralizado = true
   for (const s of socios) {
-    const linha = n.match(new RegExp(`${escaparRegex(s.nome)}\\s+R\\$\\s*[\\d.,]+\\s+([\\d.]+)`))
-    if (linha && s.cpf) capital.quotas[s.cpf] = Number(linha[1].replace(/\./g, ''))
+    if (!s.cpf) continue
+    const nome = escaparRegex(s.nome)
+    const formas = [
+      new RegExp(`${nome}\\s+R\\$\\s*[\\d.,]+\\s+(\\d{1,3}(?:\\.\\d{3})*|\\d+)(?![\\d,])`), // NOME R$ valor quotas
+      new RegExp(`${nome}\\s+(\\d{1,3}(?:\\.\\d{3})*|\\d+)\\s+(?:R\\$|quotas|cotas)`), // NOME quotas R$ valor
+      new RegExp(`${nome}[^.;]{0,40}?(?:subscreve|subscreveu|detém|possui|integraliza)\\D{0,20}?(\\d{1,3}(?:\\.\\d{3})*|\\d+)\\s*(?:\\([^)]*\\)\\s*)?(?:quotas|cotas)`),
+    ]
+    for (const re of formas) {
+      const m2 = n.match(re)
+      if (m2) { capital.quotas[s.cpf] = Number(m2[1].replace(/\./g, '')); break }
+    }
   }
   return capital
 }
 
+// Procura, dentro de cada frase sobre administração, o nome exato de um dos sócios.
+// Sem acento e sem diferença de maiúscula nas palavras-chave; o nome precisa bater inteiro.
 function lerAdministrador(n, socios) {
-  const m = n.match(new RegExp(`administração[^.]*?exercida\\s+(?:pel[ao]s?|por)\\s+(?:sóci[ao]s?\\s+)?(?:administrador[a]?\\s+)?(${NOME_MAIUSCULO})`, 'u'))
-  if (!m) return ''
-  const socio = socios.find((s) => s.nome === m[1] || m[1].startsWith(s.nome) || s.nome.startsWith(m[1]))
-  return socio ? socio.cpf : ''
+  const plano = semAcentoMesmoTamanho(n)
+  const minusculo = plano.toLowerCase()
+  const chave = /administra(?:cao|da|do|dor|dora)\b|caber[aá] a|compete a/g
+  for (const m of minusculo.matchAll(chave)) {
+    const resto = plano.slice(m.index, m.index + 300)
+    const fim = resto.search(/[.;](?=\s|$)/)
+    const frase = fim >= 0 ? resto.slice(0, fim) : resto
+    let melhor = null
+    for (const s of socios) {
+      const alvo = semAcentoMesmoTamanho(s.nome)
+      const re = new RegExp(`(?<![A-Z'’])${escaparRegex(alvo)}(?![A-Z'’])`)
+      const achou = frase.match(re)
+      if (achou && (!melhor || achou.index < melhor.pos)) melhor = { pos: achou.index, cpf: s.cpf }
+    }
+    if (melhor) return melhor.cpf
+  }
+  return ''
 }
 
 // Lê o contrato inteiro. Campo não achado = '', null ou [] — nunca lança.

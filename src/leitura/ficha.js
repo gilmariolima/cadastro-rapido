@@ -11,6 +11,7 @@ const AVISOS = {
   foraDoPadrao: 'Contrato fora do padrão: preencha à mão',
   cnaeNaoConfirmado: 'CNAE principal não confirmado: confira no cartão CNPJ',
   integralizacao: 'Integralização do capital não encontrada no contrato: confira',
+  semAdministrador: 'Administrador não encontrado no contrato: escolha o responsável legal',
 }
 
 const ENDERECO_VAZIO = { logradouro: '', numero: '', complemento: '', bairro: '', municipio: '', uf: '', cep: '' }
@@ -90,6 +91,7 @@ function montarFicha({ contrato = null, cartao = null, palavrasOcr = null } = {}
   // Responsável legal = administrador; sem administrador e com 1 sócio, ele mesmo.
   let indiceAdm = socios.findIndex((s) => contrato && contrato.administradorCpf && s.cpf === contrato.administradorCpf)
   if (indiceAdm < 0 && socios.length === 1) indiceAdm = 0
+  if (indiceAdm < 0 && socios.length > 1) avisar('responsavelLegal', AVISOS.semAdministrador)
   const adm = indiceAdm >= 0 ? socios[indiceAdm] : null
   const responsavelLegal = {
     socio: adm ? indiceAdm : null,

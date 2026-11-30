@@ -29,12 +29,24 @@ async function lerArquivos(caminhos, { tessdata }) {
   return { ficha, erros }
 }
 
-// Cartão vindo da Receita (BrasilAPI) depois da leitura: refaz a ficha com o mesmo contrato.
+// Cartão vindo da Receita (BrasilAPI) depois da leitura: junta só o que vem do cartão,
+// sem mexer no que o usuário já corrigiu (sócios, quadro, responsável, apelido).
 function remontarComCartao(ficha, cartao) {
   const fontes = ficha.fontes || { contrato: null, palavras: null }
-  const nova = montarFicha({ contrato: fontes.contrato, cartao, palavrasOcr: fontes.palavras })
+  const referencia = montarFicha({ contrato: fontes.contrato, cartao, palavrasOcr: fontes.palavras })
+  if (!ficha.empresa) {
+    referencia.fontes = { ...fontes, cartao }
+    return referencia
+  }
+  const nova = structuredClone(ficha)
+  const e = nova.empresa
+  const r = referencia.empresa
+  e.cnaes = r.cnaes
+  e.naturezaJuridica = r.naturezaJuridica
+  for (const campo of ['cnpj', 'razaoSocial', 'nomeFantasia', 'inicioAtividades', 'apelido']) if (!e[campo]) e[campo] = r[campo]
+  if (!e.endereco || !e.endereco.logradouro) e.endereco = r.endereco
+  nova.avisos = referencia.avisos
   nova.fontes = { ...fontes, cartao }
-  if (ficha.arquivo) nova.arquivo = ficha.arquivo
   return nova
 }
 
