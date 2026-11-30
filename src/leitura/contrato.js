@@ -116,10 +116,13 @@ function escaparRegex(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-function lerRazaoSocial(trecho) {
+// Linha só com o nome no cabeçalho; senão, a frase "denominação social … é" / "nome empresarial".
+function lerRazaoSocial(trecho, n) {
   const linha = trecho.split('\n').map((l) => l.trim())
     .find((l) => /^[A-ZÀ-Ý0-9][A-ZÀ-Ý0-9 .&'’\-/]*\b(LTDA|S\.?\/?A|EIRELI|EPP|ME)\.?$/.test(l))
-  return linha ? linha.replace(/\.$/, '') : ''
+  if (linha) return linha.replace(/\.$/, '')
+  const frase = n.match(/(?:denominação social(?: da (?:empresa|sociedade))? é|nome empresarial)\s+([A-ZÀ-Ý0-9][A-ZÀ-Ý0-9 .&'’\-/]*?\b(?:LTDA|S\.?\/?A|EIRELI|EPP|ME))(?![A-Za-zÀ-ÿ])/u)
+  return frase ? frase[1] : ''
 }
 
 function lerSede(n) {
@@ -164,7 +167,7 @@ function lerContrato(texto) {
   const administradorCpf = lerAdministrador(n, socios)
   for (const s of socios) s.administrador = !!administradorCpf && s.cpf === administradorCpf
   return {
-    razaoSocial: lerRazaoSocial(vigente),
+    razaoSocial: lerRazaoSocial(vigente, n),
     cnpj: cnpj ? soDigitos(cnpj[1]) : '',
     socios,
     sede: lerSede(n),

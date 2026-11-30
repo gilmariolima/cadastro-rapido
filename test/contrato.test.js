@@ -49,6 +49,12 @@ test('lerContrato com dois sócios e um administrador', () => {
   assert.deepEqual(c.cnaes, ['4721-1/02'])
 })
 
+test('razão social pela frase quando o cabeçalho vem numa linha só (OCR)', () => {
+  const texto = fixture('contrato-1-socia.txt').replace('CONSOLIDAÇÃO CONTRATUAL DA EMPRESA\nEXEMPLO RESTAURANTE LTDA\nCNPJ', 'CONSOLIDAÇÃO CONTRATUAL DA EMPRESA EXEMPLO RESTAURANTE LTDA CNPJ')
+  assert.equal(lerContrato(texto).razaoSocial, 'EXEMPLO RESTAURANTE LTDA')
+  assert.equal(lerContrato(fixture('contrato-2-socios.txt').replace('EXEMPLO COMERCIO DE ALIMENTOS LTDA\n', '')).razaoSocial, 'EXEMPLO COMERCIO DE ALIMENTOS LTDA')
+})
+
 test('lerContrato fora do padrão não lança erro', () => {
   const c = lerContrato('texto qualquer sem contrato')
   assert.deepEqual(c.socios, [])

@@ -15,6 +15,7 @@
     "dist": "electron-builder --win nsis"
   },
   "dependencies": {
+    "@napi-rs/canvas": "^1.0.13",
     "mammoth": "^1.13.0",
     "pdfjs-dist": "^6.5.438",
     "tesseract.js": "^7.0.0"
@@ -22,5 +23,19 @@
   "devDependencies": {
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "br.gilmario.cadastrorapido",
+    "productName": "Cadastro Rápido",
+    "artifactName": "Cadastro-Rapido-Setup-${version}.${ext}",
+    "files": ["src/**/*", "roteiros/**/*", "package.json"],
+    "asarUnpack": ["node_modules/tesseract.js/**", "node_modules/tesseract.js-core/**", "node_modules/@napi-rs/**"],
+    "extraResources": [
+      { "from": "tessdata", "to": "tessdata" },
+      { "from": "roteiros", "to": "roteiros" },
+      { "from": "src/main/teclado.ps1", "to": "teclado.ps1" }
+    ],
+    "win": { "target": "nsis" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
   }
 }
