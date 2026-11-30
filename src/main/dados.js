@@ -2,6 +2,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { TELAS } = require('../robo/passos')
+const { soDigitos } = require('../leitura/util')
 
 function gravarAtomico(caminho, conteudo) {
   fs.mkdirSync(path.dirname(caminho), { recursive: true })
@@ -22,11 +23,14 @@ function criarDados(pasta, pastaPadrao) {
   const pastaRoteiros = path.join(pasta, 'roteiros')
 
   return {
-    // Devolve o nome do arquivo. Sem CNPJ, guarda em sem-cnpj-<hora>.json (e reaproveita ficha.arquivo).
+    // Devolve o nome do arquivo: <14 dígitos do CNPJ>.json. Com CNPJ incompleto (sendo digitado)
+    // ou sem CNPJ, mantém o arquivo atual; sem nenhum, cria sem-cnpj-<hora>.json. Troca de nome apaga o antigo.
     salvarFicha(ficha) {
-      const cnpj = ficha.empresa && ficha.empresa.cnpj
-      const arquivo = cnpj ? `${cnpj}.json` : (ficha.arquivo && /^sem-cnpj-\d+\.json$/.test(ficha.arquivo) ? ficha.arquivo : `sem-cnpj-${Date.now()}.json`)
+      const cnpj = soDigitos(ficha.empresa && ficha.empresa.cnpj)
+      const atual = ficha.arquivo && /^(\d{14}|sem-cnpj-\d+)\.json$/.test(path.basename(ficha.arquivo)) ? path.basename(ficha.arquivo) : ''
+      const arquivo = cnpj.length === 14 ? `${cnpj}.json` : (atual || `sem-cnpj-${Date.now()}.json`)
       gravarAtomico(path.join(pastaFichas, arquivo), JSON.stringify({ ...ficha, arquivo }, null, 1))
+      if (atual && atual !== arquivo) fs.rmSync(path.join(pastaFichas, atual), { force: true })
       return arquivo
     },
     listarFichas() {

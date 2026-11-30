@@ -49,6 +49,14 @@ test('formatos: valor, inteiro, dígitos, sexo e fixo', () => {
   assert.deepEqual(r.comandos.slice(-2), [{ atalho: 'Alt+I' }, { pausa: 50 }])
 })
 
+test('número inválido não vira "NaN": fica vazio e vai para preencher à mão', () => {
+  const roteiro = { tela: 't', janela: 'x', pausa: 10, passos: [{ campo: 'v', formato: 'valor' }, { tecla: 'Tab' }, { campo: 'q', formato: 'inteiro' }] }
+  const r = montarComandos(roteiro, { v: '50,5%', q: 'abc' })
+  assert.ok(!r.comandos.some((c) => c.texto && /NaN/.test(c.texto)))
+  assert.deepEqual(r.comandos, [{ tecla: 'Tab' }])
+  assert.deepEqual(r.aMao, ['v', 'q'])
+})
+
 test('repetir percorre as linhas e resolve o CPF do sócio', () => {
   const roteiro = { tela: 'q', janela: 'Empresas', pausa: 10, passos: [
     { repetir: 'quadro.linhas', passos: [

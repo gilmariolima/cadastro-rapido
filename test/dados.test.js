@@ -29,6 +29,25 @@ test('ficha sem CNPJ ganha nome próprio e devolve o arquivo', () => {
   assert.equal(d.listarFichas().length, 1)
 })
 
+test('CNPJ com pontuação ou incompleto não cria pasta nem arquivo solto', () => {
+  const d = criarDados(pasta, padrao)
+  const a1 = d.salvarFicha(ficha('12.345.678/0001-90', 'PONTUADA LTDA'))
+  assert.equal(a1, '12345678000190.json')
+  // CNPJ sendo digitado: mantém o arquivo atual em vez de criar 1234.json
+  const a2 = d.salvarFicha({ ...ficha('1234', 'PONTUADA LTDA'), arquivo: a1 })
+  assert.equal(a2, a1)
+  assert.equal(d.listarFichas().length, 1)
+  assert.ok(!fs.existsSync(path.join(pasta, 'fichas', '12.345.678')))
+})
+
+test('ficha que ganha CNPJ troca de arquivo e apaga o antigo', () => {
+  const d = criarDados(pasta, padrao)
+  const antigo = d.salvarFicha(ficha('', 'SEM CNPJ LTDA'))
+  const novo = d.salvarFicha({ ...ficha('11222333000181', 'SEM CNPJ LTDA'), arquivo: antigo })
+  assert.equal(novo, '11222333000181.json')
+  assert.deepEqual(d.listarFichas().map((f) => f.arquivo), ['11222333000181.json'])
+})
+
 test('roteiro sem cópia usa o padrão e grava a cópia editável', () => {
   const d = criarDados(pasta, padrao)
   assert.equal(d.roteiro('socio').tela, 'socio')

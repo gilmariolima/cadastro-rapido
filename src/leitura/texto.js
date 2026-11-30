@@ -56,8 +56,16 @@ function criarOcr(tessdata) {
   }
 }
 
+// Texto que parece contrato (e não só carimbo da Junta ou rodapé).
+const MARCAS_CONTRATO = /CPF|cl[aá]usula|s[oó]ci[oa]|capital social/i
+
+async function temImagem(pagina, OPS) {
+  const ops = await pagina.getOperatorList()
+  return ops.fnArray.some((f) => f === OPS.paintImageXObject || f === OPS.paintInlineImageXObject || f === OPS.paintImageMaskXObject)
+}
+
 async function lerPdf(caminho, ocr) {
-  const { getDocument } = await pdfjs()
+  const { getDocument, OPS } = await pdfjs()
   const tarefa = getDocument({ data: new Uint8Array(fs.readFileSync(caminho)), isEvalSupported: false })
   const doc = await tarefa.promise
   const textos = []
@@ -66,16 +74,19 @@ async function lerPdf(caminho, ocr) {
     const pagina = await doc.getPage(n)
     const conteudo = await pagina.getTextContent()
     const texto = conteudo.items.map((i) => i.str + (i.hasEOL ? '\n' : '')).join('')
-    if (texto.replace(/\s/g, '').length >= MINIMO_POR_PAGINA) {
+    const poucoTexto = texto.replace(/\s/g, '').length < MINIMO_POR_PAGINA
+    // Escaneado com carimbo de texto: tem imagem e o texto não parece contrato.
+    const soCarimbo = !poucoTexto && !MARCAS_CONTRATO.test(texto) && (await temImagem(pagina, OPS))
+    if (!poucoTexto && !soCarimbo) {
       textos.push(texto)
       continue
     }
-    // Página escaneada: desenha e manda para o OCR.
+    // Página escaneada: desenha e manda para o OCR (o texto que já havia, como o carimbo, continua).
     const viewport = pagina.getViewport({ scale: 2.5 })
     const { canvas, context } = doc.canvasFactory.create(viewport.width, viewport.height)
     await pagina.render({ canvas, canvasContext: context, viewport }).promise
     const r = await ocr.ler(await prepararImagem(canvas.toBuffer('image/png')))
-    textos.push(r.texto)
+    textos.push(soCarimbo ? `${texto}\n${r.texto}` : r.texto)
     palavras = (palavras || []).concat(r.palavras)
   }
   await tarefa.destroy()

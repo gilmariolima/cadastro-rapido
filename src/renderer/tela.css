@@ -140,4 +140,6 @@ input:focus, select:focus { outline: 2px solid var(--azul); outline-offset: -1px
 .status.erro { color: var(--erro); }
 .controles { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
 .controles input[type=number] { width: 72px; }
+.cancelar { visibility: hidden; } /* ocupa o lugar sempre: o rodapé não se mexe */
+body.esperando .cancelar { visibility: visible; }
 .controles input[type=checkbox] { width: auto; }

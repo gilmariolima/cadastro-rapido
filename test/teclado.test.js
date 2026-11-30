@@ -45,7 +45,7 @@ test('digita acentos e apóstrofo numa janela de verdade', { skip: !rodar && 'de
 
   const teclado = criarTeclado()
   try {
-    assert.match(await teclado.janela(), /Sócio teste/)
+    assert.match((await teclado.janela()).titulo, /Sócio teste/)
     await teclado.enviar({ texto: "CONCEIÇÃO D'ÁVILA" })
     await teclado.enviar({ tecla: 'Tab' })
     for (let i = 0; i < 50 && !fs.existsSync(saida); i++) await new Promise((ok) => setTimeout(ok, 100))

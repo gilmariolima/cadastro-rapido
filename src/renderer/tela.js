@@ -30,6 +30,14 @@ const NUMERICOS = new Set(['capitalTotal', 'valorQuota', 'quotas', 'integralizad
 let ficha = null
 let erros = []
 let salvarTimer = null
+let esperandoF9 = false
+
+// A ficha mudou enquanto o robô esperava o F9: cancela, para não digitar valor velho.
+function fichaMudou() {
+  if (!esperandoF9) return
+  api.cancelar()
+  status('Pedido cancelado: a ficha mudou. Clique em Preencher de novo.', 'erro')
+}
 const $ = (id) => document.getElementById(id)
 
 // ---------- caminhos ----------
@@ -112,6 +120,7 @@ function criarCampo(base, [rel, rotulo, op = {}]) {
   const atualizar = () => {
     const novo = op.opcoes ? entrada.value : daTela(entrada.value, { numero, lista: op.lista })
     definir(ficha, caminho, novo)
+    fichaMudou()
     if (ficha.confianca) delete ficha.confianca[caminho]
     caixa.classList.toggle('conferir', precisaConferir(caminho, novo, op.opcional))
     salvarDepois()
@@ -169,6 +178,7 @@ function desenhar() {
   const escolha = criarCampo('responsavelLegal', ['socio', 'Sócio', { opcoes: opcoesSocios }])
   escolha.querySelector('select').value = ficha.responsavelLegal.socio === null ? '' : String(ficha.responsavelLegal.socio)
   escolha.querySelector('select').addEventListener('change', (e) => {
+    fichaMudou()
     ficha.responsavelLegal.socio = e.target.value === '' ? null : Number(e.target.value)
     salvarDepois()
   })
@@ -203,6 +213,7 @@ function desenhar() {
 // ---------- ações ----------
 async function lerCaminhos(caminhos) {
   if (!caminhos.length) return
+  fichaMudou()
   status(`Lendo ${caminhos.length} arquivo(s)… fotos podem levar alguns segundos.`, 'esperando')
   try {
     const r = await api.ler(caminhos)
@@ -221,8 +232,19 @@ async function preencher(tela, indiceSocio = 0) {
   if (!ficha) return
   clearTimeout(salvarTimer)
   ficha.arquivo = await api.salvar(ficha)
-  const r = await api.preencher({ tela, indiceSocio, ficha, calibrar: $('calibrar').checked, pausa: Number($('pausa').value) })
+  esperandoF9 = true
+  document.body.classList.add('esperando')
+  let r
+  try {
+    r = await api.preencher({ tela, indiceSocio, ficha, calibrar: $('calibrar').checked, pausa: Number($('pausa').value) })
+  } finally {
+    if (!r || r.motivo !== 'substituido') {
+      esperandoF9 = false
+      document.body.classList.remove('esperando')
+    }
+  }
   if (r.motivo === 'substituido' || r.motivo === 'cancelado') return
+  if (r.motivo === 'ocupado') return status('O robô ainda está digitando. Espere terminar ou aperte Esc.', 'erro')
   const aMao = r.aMao && r.aMao.length ? ` Preencher à mão: ${r.aMao.join(', ')}.` : ''
   if (r.ok) return status(`Pronto. Confira e clique em Gravar no Domínio.${aMao}`, 'ok')
   if (r.motivo === 'janela') return status(`Parou: a janela da frente não é ${r.janela}.${r.indice ? ` Parado no campo ${r.campo}.` : ''}`, 'erro')
@@ -260,7 +282,13 @@ $('arquivos').addEventListener('change', (e) => {
   e.target.value = ''
 })
 
+$('cancelar').addEventListener('click', () => {
+  api.cancelar()
+  status('Pedido cancelado.', '')
+})
+
 $('buscar').addEventListener('click', async () => {
+  fichaMudou()
   status('Consultando a Receita…', 'esperando')
   try {
     ficha = await api.buscarCnpj($('cnpj').value, ficha)
@@ -274,6 +302,7 @@ $('buscar').addEventListener('click', async () => {
 
 $('recentes').addEventListener('change', async (e) => {
   if (!e.target.value) return
+  fichaMudou()
   ficha = await api.abrir(e.target.value)
   erros = []
   $('cnpj').value = ficha.empresa.cnpj || ''

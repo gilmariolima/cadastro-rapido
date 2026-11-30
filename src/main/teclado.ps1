@@ -23,6 +23,7 @@ public static class Teclado {
   [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint n, INPUT[] inputs, int tamanho);
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int max);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
 
   const uint UNICODE = 0x0004, SOLTAR = 0x0002;
 
@@ -53,6 +54,13 @@ public static class Teclado {
     GetWindowText(GetForegroundWindow(), sb, 512);
     return sb.ToString();
   }
+
+  public static string Processo() {
+    uint pid;
+    GetWindowThreadProcessId(GetForegroundWindow(), out pid);
+    try { return System.Diagnostics.Process.GetProcessById((int)pid).ProcessName + ".exe"; }
+    catch { return ""; }
+  }
 }
 '@
 
@@ -76,7 +84,7 @@ while ($null -ne ($linha = [Console]::In.ReadLine())) {
       if ([string]$c.atalho -notmatch '^Alt\+([A-Z0-9])$') { throw "Atalho desconhecido: $($c.atalho)" }
       [Teclado]::ComAlt([uint16][char]$Matches[1]); Responder @{ ok = $true }
     }
-    elseif ($c.janela) { Responder @{ titulo = [Teclado]::Janela() } }
+    elseif ($c.janela) { Responder @{ titulo = [Teclado]::Janela(); processo = [Teclado]::Processo() } }
     else { throw 'Comando desconhecido' }
   } catch {
     Responder @{ erro = "$_" }

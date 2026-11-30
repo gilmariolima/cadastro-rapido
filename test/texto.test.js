@@ -37,6 +37,17 @@ test('PDF escaneado (sem texto) vai para o OCR', { timeout: 120000 }, async () =
   assert.equal(lerContrato(r.texto).socios[0].cpf, '52998224725')
 })
 
+test('PDF escaneado com carimbo de texto da Junta também vai para o OCR', { timeout: 120000 }, async () => {
+  const r = await extrairTexto(fx('contrato-escaneado-carimbo.pdf'), { tessdata })
+  assert.match(r.texto, /Certifico o registro/) // o texto do carimbo continua
+  assert.equal(lerContrato(r.texto).socios[0].cpf, '52998224725')
+})
+
+test('PDF com texto de verdade não passa pelo OCR', async () => {
+  const r = await extrairTexto(fx('contrato.pdf'), { tessdata })
+  assert.equal(r.palavras, null)
+})
+
 test('vários arquivos são lidos em sequência', async () => {
   const r = await extrairVarios([fx('contrato.docx'), fx('contrato.pdf')], { tessdata })
   assert.ok(r.texto.indexOf('FULANA') < r.texto.lastIndexOf('FULANA'))

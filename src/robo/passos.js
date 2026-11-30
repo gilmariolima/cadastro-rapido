@@ -12,8 +12,8 @@ function formatar(valor, formato) {
   switch (formato) {
     case 'data': return soDigitos(valor)
     case 'digitos': return soDigitos(valor)
-    case 'valor': return numeroParaDominio(valor)
-    case 'inteiro': return String(Math.round(Number(valor)))
+    case 'valor': return Number.isFinite(Number(valor)) ? numeroParaDominio(valor) : ''
+    case 'inteiro': return Number.isFinite(Number(valor)) ? String(Math.round(Number(valor))) : ''
     case 'sexo': return valor === 'F' ? 'Feminino' : valor === 'M' ? 'Masculino' : ''
     default: return String(valor)
   }
@@ -44,6 +44,7 @@ function montarComandos(roteiro, dados, { calibrar = false } = {}) {
         else valor = pegar(dados, p.campo)
         const texto = formatar(valor, p.formato)
         if (texto) digitar(texto)
+        else if (valor !== null && valor !== undefined && valor !== '' && !aMao.includes(p.campo)) aMao.push(p.campo) // valor que não deu para formatar
       } else if ('fixo' in p) {
         digitar(String(p.fixo))
       } else if ('tecla' in p) {

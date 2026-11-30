@@ -8,6 +8,7 @@ const { montarComandos, dadosDaTela } = require('../robo/passos')
 const { executar } = require('../robo/robo')
 const { criarTeclado } = require('./teclado')
 const { criarDados } = require('./dados')
+const { criarPreenchimento } = require('./preenchimento')
 
 const raiz = app.isPackaged ? process.resourcesPath : path.join(__dirname, '..', '..')
 const tessdata = path.join(raiz, 'tessdata')
@@ -16,41 +17,19 @@ const scriptTeclado = app.isPackaged ? path.join(process.resourcesPath, 'teclado
 let janela = null
 let dados = null
 let teclado = null
-let pedido = null // preenchimento esperando o F9
 
 const avisar = (canal, msg) => { if (janela && !janela.isDestroyed()) janela.webContents.send(canal, msg) }
 
-function soltarAtalhos() {
-  globalShortcut.unregister('F9')
-  globalShortcut.unregister('Escape')
-}
-
-function cancelarPedido(motivo) {
-  if (!pedido) return
-  soltarAtalhos()
-  const p = pedido
-  pedido = null
-  p.resolver({ ok: false, motivo })
-}
-
-async function aoApertarF9() {
-  if (!pedido) return
-  const p = pedido
-  globalShortcut.unregister('F9')
-  let parado = false
-  globalShortcut.register('Escape', () => { parado = true })
-  if (!teclado) teclado = criarTeclado({ script: scriptTeclado })
-  let r
-  try {
-    r = await executar(p.comandos, { teclado, janelaEsperada: p.janela, parado: () => parado })
-  } catch (e) {
-    r = { ok: false, motivo: 'erro', mensagem: e.message }
-  }
-  soltarAtalhos()
-  pedido = null
-  if (!r.ok && r.indice !== undefined) r.campo = p.campos[r.indice] || ''
-  p.resolver({ ...r, aMao: p.aMao, janela: p.janela })
-}
+const preenchimento = criarPreenchimento({
+  atalhos: {
+    registrar: (tecla, fn) => globalShortcut.register(tecla, fn),
+    soltar: (tecla) => globalShortcut.unregister(tecla),
+  },
+  executar: (comandos, opcoes) => {
+    if (!teclado) teclado = criarTeclado({ script: scriptTeclado })
+    return executar(comandos, { ...opcoes, teclado })
+  },
+})
 
 function registrarIpc() {
   ipcMain.handle('ler', async (_e, caminhos) => {
@@ -74,21 +53,15 @@ function registrarIpc() {
   ipcMain.handle('abrir', (_e, arquivo) => dados.abrirFicha(arquivo))
 
   ipcMain.handle('preencher', (_e, { tela, indiceSocio, ficha, calibrar, pausa }) => {
-    cancelarPedido('substituido')
+    if (preenchimento.estado() === 'digitando') return { ok: false, motivo: 'ocupado' }
     const roteiro = { ...dados.roteiro(tela), pausa: Math.min(1000, Math.max(50, Number(pausa) || 150)) }
     const { comandos, campos, aMao } = montarComandos(roteiro, dadosDaTela(ficha, tela, indiceSocio), { calibrar })
-    return new Promise((resolver) => {
-      pedido = { comandos, campos, aMao, janela: roteiro.janela, resolver }
-      if (!globalShortcut.register('F9', aoApertarF9)) {
-        pedido = null
-        resolver({ ok: false, motivo: 'atalho' })
-        return
-      }
-      avisar('aguardando', { tela, comeco: roteiro.comeco || 'primeiro campo', janela: roteiro.janela })
-    })
+    const resultado = preenchimento.pedir({ comandos, campos, aMao, janela: roteiro.janela, processo: roteiro.processo })
+    if (preenchimento.estado() === 'esperando') avisar('aguardando', { tela, comeco: roteiro.comeco || 'primeiro campo', janela: roteiro.janela })
+    return resultado
   })
 
-  ipcMain.handle('cancelar', () => cancelarPedido('cancelado'))
+  ipcMain.handle('cancelar', () => preenchimento.cancelar('cancelado'))
 
   ipcMain.handle('importarRoteiro', async () => {
     const r = await dialog.showOpenDialog(janela, { title: 'Importar roteiro', filters: [{ name: 'Roteiro', extensions: ['json'] }], properties: ['openFile', 'multiSelections'] })

@@ -62,6 +62,12 @@ app.whenReady().then(async () => {
   await scanWin.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(
     `<!doctype html><body style="margin:0"><img style="width:100%" src="data:image/png;base64,${png}">`)}`)
   fs.writeFileSync(path.join(pasta, 'contrato-escaneado.pdf'), await scanWin.webContents.printToPDF({ pageSize: 'A4' }))
+
+  // Escaneado com carimbo de texto da Junta em cima (texto que não é o contrato).
+  const carimbo = 'Junta Comercial do Estado do Ceará. Certifico o registro em 01/02/2025 sob o número 0000000 e protocolo 00/000000-0. Autenticação: 0000000000000000. Esta cópia foi autenticada digitalmente.'
+  await scanWin.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(
+    `<!doctype html><body style="margin:0;font:10px Arial"><p style="margin:4px">${carimbo}</p><img style="width:100%" src="data:image/png;base64,${png}">`)}`)
+  fs.writeFileSync(path.join(pasta, 'contrato-escaneado-carimbo.pdf'), await scanWin.webContents.printToPDF({ pageSize: 'A4' }))
   console.log('fixtures geradas')
   app.quit()
 })
