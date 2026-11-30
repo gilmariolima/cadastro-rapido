@@ -1,0 +1,75 @@
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const { montarComandos, dadosDaTela, TELAS } = require('../src/robo/passos')
+const { lerContrato } = require('../src/leitura/contrato')
+const { lerCartao } = require('../src/leitura/cartao')
+const { montarFicha } = require('../src/leitura/ficha')
+
+const roteiroTeste = {
+  tela: 'teste', janela: 'Sócio', pausa: 150,
+  passos: [{ campo: 'nascimento', formato: 'data' }, { tecla: 'Tab' }, { pular: 'Município (F2)' }, { campo: 'nome' }],
+}
+
+test('monta texto, pausa, tecla e lista o que fica à mão', () => {
+  const r = montarComandos(roteiroTeste, { nascimento: '26/08/1967', nome: "CICLANA D'ÁVILA CONCEIÇÃO" })
+  assert.deepEqual(r.comandos, [
+    { texto: '26081967' }, { pausa: 150 }, { tecla: 'Tab' },
+    { texto: "CICLANA D'ÁVILA CONCEIÇÃO" }, { pausa: 150 },
+  ])
+  assert.deepEqual(r.aMao, ['Município (F2)'])
+})
+
+test('modo calibrar digita números em sequência', () => {
+  const r = montarComandos(roteiroTeste, { nascimento: '26/08/1967', nome: 'X' }, { calibrar: true })
+  assert.deepEqual(r.comandos.filter((c) => 'texto' in c).map((c) => c.texto), ['1', '2'])
+})
+
+test('valor vazio não digita nada mas mantém o Tab', () => {
+  const r = montarComandos(roteiroTeste, { nascimento: '', nome: 'X' })
+  assert.deepEqual(r.comandos[0], { tecla: 'Tab' })
+})
+
+test('formatos: valor, inteiro, dígitos, sexo e fixo', () => {
+  const roteiro = { tela: 't', janela: 'x', pausa: 50, passos: [
+    { campo: 'v', formato: 'valor' }, { campo: 'q', formato: 'inteiro' },
+    { campo: 'cpf', formato: 'digitos' }, { campo: 'sexo', formato: 'sexo' }, { fixo: '0,00' }, { atalho: 'Alt+I' },
+  ] }
+  const r = montarComandos(roteiro, { v: 10000, q: 10000, cpf: '529.982.247-25', sexo: 'F' })
+  assert.deepEqual(r.comandos.filter((c) => 'texto' in c).map((c) => c.texto), ['10000,00', '10000', '52998224725', 'Feminino', '0,00'])
+  // depois do atalho vem uma pausa, para o Domínio abrir a linha nova
+  assert.deepEqual(r.comandos.slice(-2), [{ atalho: 'Alt+I' }, { pausa: 50 }])
+})
+
+test('repetir percorre as linhas e resolve o CPF do sócio', () => {
+  const roteiro = { tela: 'q', janela: 'Empresas', pausa: 10, passos: [
+    { repetir: 'quadro.linhas', passos: [
+      { campo: 'socio.cpf', formato: 'digitos' }, { tecla: 'Tab' },
+      { campo: 'participacao', formato: 'valor' }, { tecla: 'Tab' },
+      { campo: 'quadro.valorQuota', formato: 'valor' }, { tecla: 'Down' },
+    ] },
+  ] }
+  const dados = {
+    quadro: { valorQuota: 1, linhas: [{ socio: 0, participacao: 60 }, { socio: 1, participacao: 40 }] },
+    socios: [{ cpf: '11144477735' }, { cpf: '52998224725' }],
+  }
+  const textos = montarComandos(roteiro, dados).comandos.filter((c) => 'texto' in c).map((c) => c.texto)
+  assert.deepEqual(textos, ['11144477735', '60,00', '1,00', '52998224725', '40,00', '1,00'])
+})
+
+test('os 4 roteiros padrão rodam com a ficha de exemplo', () => {
+  const fx = (n) => fs.readFileSync(path.join(__dirname, 'fixtures', n), 'utf8')
+  const ficha = montarFicha({ contrato: lerContrato(fx('contrato-1-socia.txt')), cartao: lerCartao(fx('cartao.txt')) })
+  for (const tela of TELAS) {
+    const roteiro = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'roteiros', `${tela}.json`), 'utf8'))
+    assert.equal(roteiro.tela, tela)
+    const r = montarComandos(roteiro, dadosDaTela(ficha, tela, 0))
+    assert.ok(r.comandos.some((c) => 'texto' in c), `${tela} sem nada para digitar`)
+  }
+  const socio = montarComandos(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'roteiros', 'socio.json'), 'utf8')), dadosDaTela(ficha, 'socio', 0))
+  const textos = socio.comandos.filter((c) => 'texto' in c).map((c) => c.texto)
+  assert.ok(textos.includes('52998224725'))
+  assert.ok(textos.includes('26081967'))
+  assert.ok(textos.includes('Feminino'))
+})

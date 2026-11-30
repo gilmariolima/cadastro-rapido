@@ -1,0 +1,31 @@
+{
+  "tela": "responsavel",
+  "nome": "Empresas, aba Responsável Legal",
+  "comeco": "C.P.F.",
+  "janela": "Empresas",
+  "pausa": 150,
+  "passos": [
+    { "campo": "socio.cpf", "formato": "digitos" }, { "tecla": "Tab" },
+    { "campo": "socio.nome" }, { "tecla": "Tab" },
+    { "campo": "socio.endereco.logradouro" }, { "tecla": "Tab" },
+    { "campo": "socio.endereco.numero" }, { "tecla": "Tab" },
+    { "campo": "socio.endereco.complemento" }, { "tecla": "Tab" },
+    { "campo": "socio.endereco.bairro" }, { "tecla": "Tab" },
+    { "pular": "Município (F2)" }, { "tecla": "Tab" },
+    { "tecla": "Tab" },
+    { "campo": "socio.endereco.cep", "formato": "digitos" }, { "tecla": "Tab" },
+    { "pular": "DDD" }, { "tecla": "Tab" },
+    { "campo": "socio.fone", "formato": "digitos" }, { "tecla": "Tab" },
+    { "campo": "responsavel.qualificacao" }, { "tecla": "Tab" },
+    { "pular": "Identidade Profissional" }, { "tecla": "Tab" },
+    { "campo": "responsavel.cargo" }, { "tecla": "Tab" },
+    { "campo": "socio.profissao" }, { "tecla": "Tab" },
+    { "campo": "socio.nacionalidade" }, { "tecla": "Tab" },
+    { "campo": "socio.estadoCivil" }, { "tecla": "Tab" },
+    { "campo": "socio.email" }, { "tecla": "Tab" },
+    { "campo": "socio.rg.numero" }, { "tecla": "Tab" },
+    { "campo": "socio.rg.orgao" }, { "tecla": "Tab" },
+    { "campo": "socio.rg.uf" }, { "tecla": "Tab" },
+    { "campo": "socio.rg.emissao", "formato": "data" }
+  ]
+}

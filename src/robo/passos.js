@@ -1,0 +1,72 @@
+// Ficha + roteiro → lista de comandos de teclado. Puro: não digita nada.
+const { soDigitos, numeroParaDominio } = require('../leitura/util')
+
+const TELAS = ['socio', 'empresa', 'responsavel', 'quadro']
+
+function pegar(obj, caminho) {
+  return String(caminho).split('.').reduce((o, k) => (o === null || o === undefined ? undefined : o[k]), obj)
+}
+
+function formatar(valor, formato) {
+  if (valor === null || valor === undefined || valor === '') return ''
+  switch (formato) {
+    case 'data': return soDigitos(valor)
+    case 'digitos': return soDigitos(valor)
+    case 'valor': return numeroParaDominio(valor)
+    case 'inteiro': return String(Math.round(Number(valor)))
+    case 'sexo': return valor === 'F' ? 'Feminino' : valor === 'M' ? 'Masculino' : ''
+    default: return String(valor)
+  }
+}
+
+function montarComandos(roteiro, dados, { calibrar = false } = {}) {
+  const comandos = []
+  const aMao = []
+  const pausa = roteiro.pausa ?? 150
+  let contador = 0
+
+  const digitar = (texto) => {
+    comandos.push({ texto }, { pausa })
+  }
+
+  const rodar = (passos, contexto) => {
+    for (const p of passos) {
+      if ('campo' in p) {
+        contador++
+        if (calibrar) { digitar(String(contador)); continue }
+        let valor
+        if (contexto && p.campo === 'socio.cpf') valor = pegar(dados, `socios.${contexto.socio}.cpf`)
+        else if (contexto) valor = pegar(contexto, p.campo) ?? pegar(dados, p.campo)
+        else valor = pegar(dados, p.campo)
+        const texto = formatar(valor, p.formato)
+        if (texto) digitar(texto)
+      } else if ('fixo' in p) {
+        digitar(String(p.fixo))
+      } else if ('tecla' in p) {
+        comandos.push({ tecla: p.tecla })
+      } else if ('atalho' in p) {
+        comandos.push({ atalho: p.atalho }, { pausa })
+      } else if ('pular' in p) {
+        if (!aMao.includes(p.pular)) aMao.push(p.pular)
+      } else if ('repetir' in p) {
+        for (const linha of pegar(dados, p.repetir) || []) rodar(p.passos, linha)
+      }
+    }
+  }
+
+  rodar(roteiro.passos || [], null)
+  return { comandos, aMao }
+}
+
+// O pedaço da ficha que cada tela usa.
+function dadosDaTela(ficha, tela, indiceSocio = 0) {
+  switch (tela) {
+    case 'socio': return ficha.socios[indiceSocio] || {}
+    case 'empresa': return { empresa: ficha.empresa }
+    case 'responsavel': return { socio: ficha.socios[ficha.responsavelLegal.socio] || {}, responsavel: ficha.responsavelLegal }
+    case 'quadro': return { quadro: ficha.quadro, socios: ficha.socios }
+    default: throw new Error(`Tela desconhecida: ${tela}`)
+  }
+}
+
+module.exports = { montarComandos, dadosDaTela, TELAS, formatar }

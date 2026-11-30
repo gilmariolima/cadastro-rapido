@@ -1,0 +1,24 @@
+{
+  "tela": "empresa",
+  "nome": "Empresas (Controle > Empresas), aba Empresa",
+  "comeco": "Apelido (depois de digitar o CNPJ e clicar em Atualizar Cadastro)",
+  "janela": "Empresas",
+  "pausa": 150,
+  "passos": [
+    { "campo": "empresa.apelido" }, { "tecla": "Tab" },
+    { "campo": "empresa.razaoSocial" }, { "tecla": "Tab" },
+    { "campo": "empresa.razaoSocial" }, { "tecla": "Tab" },
+    { "campo": "empresa.nomeFantasia" }, { "tecla": "Tab" },
+    { "pular": "Tipo do Endereço" }, { "tecla": "Tab" },
+    { "campo": "empresa.endereco.logradouro" }, { "tecla": "Tab" },
+    { "campo": "empresa.endereco.numero" }, { "tecla": "Tab" },
+    { "campo": "empresa.endereco.bairro" }, { "tecla": "Tab" },
+    { "campo": "empresa.endereco.complemento" }, { "tecla": "Tab" },
+    { "pular": "Município (F2)" }, { "tecla": "Tab" },
+    { "tecla": "Tab" },
+    { "campo": "empresa.endereco.cep", "formato": "digitos" }, { "tecla": "Tab" },
+    { "pular": "Natureza Jurídica (F2)" },
+    { "pular": "Contador (F2)" },
+    { "pular": "Início Atividades" }
+  ]
+}
