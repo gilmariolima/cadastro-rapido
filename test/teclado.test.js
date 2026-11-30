@@ -31,7 +31,10 @@ $t = New-Object Windows.Forms.Timer; $t.Interval = 20000; $t.Add_Tick({ $f.Close
 [Windows.Forms.Application]::Run($f)
 `
 
-test('digita acentos e apóstrofo numa janela de verdade', { skip: process.platform !== 'win32', timeout: 60000 }, async () => {
+// Puxa o foco da tela: só roda quando pedido (TESTE_TECLADO=1 npm test), com ninguém usando o PC.
+const rodar = process.platform === 'win32' && process.env.TESTE_TECLADO === '1'
+
+test('digita acentos e apóstrofo numa janela de verdade', { skip: !rodar && 'defina TESTE_TECLADO=1', timeout: 60000 }, async () => {
   const saida = path.join(os.tmpdir(), `cadastro-rapido-teste-${process.pid}.txt`)
   fs.rmSync(saida, { force: true })
   const script = path.join(os.tmpdir(), `cadastro-rapido-form-${process.pid}.ps1`)
