@@ -44,7 +44,7 @@ test('formatos: valor, inteiro, dígitos, sexo e fixo', () => {
     { campo: 'cpf', formato: 'digitos' }, { campo: 'sexo', formato: 'sexo' }, { fixo: '0,00' }, { atalho: 'Alt+I' },
   ] }
   const r = montarComandos(roteiro, { v: 10000, q: 10000, cpf: '529.982.247-25', sexo: 'F' })
-  assert.deepEqual(r.comandos.filter((c) => 'texto' in c).map((c) => c.texto), ['10000,00', '10000', '52998224725', 'Feminino', '0,00'])
+  assert.deepEqual(r.comandos.filter((c) => 'texto' in c).map((c) => c.texto), ['10000,00', '10000', '52998224725', 'F', '0,00'])
   // depois do atalho vem uma pausa, para o Domínio abrir a linha nova
   assert.deepEqual(r.comandos.slice(-2), [{ atalho: 'Alt+I' }, { pausa: 50 }])
 })
@@ -86,5 +86,17 @@ test('os 4 roteiros padrão rodam com a ficha de exemplo', () => {
   const textos = socio.comandos.filter((c) => 'texto' in c).map((c) => c.texto)
   assert.ok(textos.includes('52998224725'))
   assert.ok(textos.includes('26081967'))
-  assert.ok(textos.includes('Feminino'))
+  assert.ok(textos.includes('F'))
+})
+
+test('listas do Domínio escolhem pela primeira letra: formato inicial', () => {
+  const r = montarComandos({ passos: [{ campo: 'estadoCivil', formato: 'inicial' }] }, { estadoCivil: 'casado' })
+  assert.deepEqual(r.comandos.filter((c) => 'texto' in c).map((c) => c.texto), ['C'])
+})
+
+test('roteiro do sócio: o País não é parada do Tab (o Domínio pula da UF para o CEP)', () => {
+  const roteiro = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'roteiros', 'socio.json'), 'utf8'))
+  const i = roteiro.passos.findIndex((p) => p.campo === 'endereco.uf')
+  assert.deepEqual(roteiro.passos.slice(i, i + 3), [{ campo: 'endereco.uf' }, { tecla: 'Tab' }, { campo: 'endereco.cep', formato: 'digitos' }])
+  assert.equal(roteiro.passos.find((p) => p.campo === 'estadoCivil').formato, 'inicial')
 })

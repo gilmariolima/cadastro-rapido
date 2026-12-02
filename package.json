@@ -1,7 +1,7 @@
 {
   "name": "cadastro-rapido",
   "productName": "Cadastro Rápido",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Lê contrato social e cartão CNPJ e preenche o cadastro no Domínio",
   "main": "src/main/main.js",
   "type": "commonjs",

@@ -1,5 +1,6 @@
 {
   "tela": "empresa",
+  "versao": 1,
   "nome": "Empresas (Controle > Empresas), aba Empresa",
   "comeco": "Apelido (depois de digitar o CNPJ e clicar em Atualizar Cadastro)",
   "janela": "Empresas",

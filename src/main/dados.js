@@ -45,13 +45,23 @@ function criarDados(pasta, pastaPadrao) {
     abrirFicha(arquivo) {
       return JSON.parse(fs.readFileSync(path.join(pastaFichas, path.basename(arquivo)), 'utf8'))
     },
+    // A cópia editável é trocada quando o instalador traz um roteiro padrão com versão maior.
     roteiro(tela) {
       const copia = path.join(pastaRoteiros, `${tela}.json`)
-      if (!fs.existsSync(copia)) gravarAtomico(copia, fs.readFileSync(path.join(pastaPadrao, `${tela}.json`), 'utf8'))
-      return JSON.parse(fs.readFileSync(copia, 'utf8'))
+      const textoPadrao = fs.readFileSync(path.join(pastaPadrao, `${tela}.json`), 'utf8')
+      let atual = null
+      try { atual = JSON.parse(fs.readFileSync(copia, 'utf8')) } catch { /* sem cópia ou corrompida */ }
+      if (!atual || (atual.versao || 0) < (JSON.parse(textoPadrao).versao || 0)) {
+        gravarAtomico(copia, textoPadrao)
+        return JSON.parse(textoPadrao)
+      }
+      return atual
     },
+    // O roteiro importado (calibrado) recebe a versão do padrão atual, para não ser trocado no próximo uso.
     importarRoteiro(caminho) {
       const r = validarRoteiro(JSON.parse(fs.readFileSync(caminho, 'utf8')))
+      const versaoPadrao = JSON.parse(fs.readFileSync(path.join(pastaPadrao, `${r.tela}.json`), 'utf8')).versao || 0
+      r.versao = Math.max(r.versao || 0, versaoPadrao)
       gravarAtomico(path.join(pastaRoteiros, `${r.tela}.json`), JSON.stringify(r, null, 2))
       return r.tela
     },

@@ -14,7 +14,9 @@ function formatar(valor, formato) {
     case 'digitos': return soDigitos(valor)
     case 'valor': return Number.isFinite(Number(valor)) ? numeroParaDominio(valor) : ''
     case 'inteiro': return Number.isFinite(Number(valor)) ? String(Math.round(Number(valor))) : ''
-    case 'sexo': return valor === 'F' ? 'Feminino' : valor === 'M' ? 'Masculino' : ''
+    // Listas do Domínio escolhem pela primeira letra de cada tecla: digitar a palavra inteira pula de opção.
+    case 'sexo': return valor === 'F' || valor === 'M' ? valor : ''
+    case 'inicial': return String(valor).trim().charAt(0).toUpperCase()
     default: return String(valor)
   }
 }

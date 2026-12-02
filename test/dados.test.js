@@ -71,3 +71,15 @@ test('exportar copia os 4 roteiros para a pasta escolhida', () => {
   d.exportarRoteiros(destino)
   assert.deepEqual(fs.readdirSync(destino).sort(), ['empresa.json', 'quadro.json', 'responsavel.json', 'socio.json'])
 })
+
+test('roteiro padrão mais novo substitui a cópia antiga; o importado continua valendo', () => {
+  const d = criarDados(pasta, padrao)
+  const copia = path.join(pasta, 'roteiros', 'socio.json')
+  fs.mkdirSync(path.dirname(copia), { recursive: true })
+  fs.writeFileSync(copia, JSON.stringify({ tela: 'socio', janela: 'Sócio', pausa: 999, passos: [] }))
+  assert.notEqual(d.roteiro('socio').pausa, 999)
+  const bom = path.join(pasta, 'bom.json')
+  fs.writeFileSync(bom, JSON.stringify({ tela: 'socio', janela: 'Sócio', pausa: 200, passos: [{ campo: 'cpf' }] }))
+  d.importarRoteiro(bom)
+  assert.equal(criarDados(pasta, padrao).roteiro('socio').pausa, 200)
+})
