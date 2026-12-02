@@ -41,8 +41,14 @@ function semAcento(s) {
 // "Rua das Flores n.º 100, apto 2, bairro Centro, CEP 60.000-100[, em Caucaia-CE]"
 // O trecho entre o número e o CEP é curto (até 120 letras): não pula para outro endereço do texto.
 // Sem a palavra "bairro", o bairro é o último pedaço antes do CEP.
+// Depois do CEP: "bairro X" (opcional) e "em Cidade-UF" (opcional).
+const BAIRRO_DEPOIS_CEP = '(?:\\s*,?\\s*bairro\\s+([^,;]+?)(?=\\s*[,;.]|\\s+(?:em|na cidade de)\\s|$))?'
+const CIDADE_DEPOIS_CEP = '(?:\\s*,?\\s*(?:em|na cidade de)\\s+([^,.]+?)\\s*[-/]\\s*([A-Z]{2})\\b)?'
+// CEP pode quebrar de linha depois do hífen ("60.125-" / "025").
+const FIM_ENDERECO = `CEP\\s*(\\d{2}\\.?\\d{3}\\s*-?\\s*\\d{3})${BAIRRO_DEPOIS_CEP}${CIDADE_DEPOIS_CEP}`
+
 function lerEndereco(trecho) {
-  const re = new RegExp(`(${LOGRADOURO}[^,]*?)\\s*,?\\s*n\\.º\\s*([^,\\s]+)\\s*,\\s*([^]{0,120}?)\\s*,?\\s*CEP\\s*([\\d.\\-]{8,10})(?:\\s*,?\\s*bairro\\s+([^,;]+?)(?=\\s*[,;.]|\\s+(?:em|na cidade de)\\s|$))?(?:\\s*,?\\s*(?:em|na cidade de)\\s+([^,.]+?)\\s*[-/]\\s*([A-Z]{2})\\b)?`, 'iu')
+  const re = new RegExp(`(${LOGRADOURO}[^,]*?)\\s*,?\\s*n\\.º\\s*([^,\\s]+)\\s*,\\s*([^]{0,120}?)\\s*,?\\s*${FIM_ENDERECO}`, 'iu')
   const m = trecho.match(re)
   if (!m) return { logradouro: '', numero: '', complemento: '', bairro: '', municipio: '', uf: '', cep: '' }
   const partes = m[3].split(',').map((p) => p.trim()).filter(Boolean)
@@ -70,7 +76,8 @@ function lerQualificacao(nome, bloco) {
   const natural = b.match(/natural d[eao]\s+([^,]+?)\s*[-/]\s*([A-Z]{2})\b/)
   const nasc = b.match(/nascid[ao] em\s+(\d{2}\/\d{2}\/\d{4})/i)
   const nascExtenso = nasc ? null : b.match(/nascid[ao] em\s+([^,]+?\d{4})/i)
-  const prof = b.match(/nascid[ao] em\s+[^,]+,\s*([^,]+?)\s*,/i)
+  // A profissão vem logo depois do nascimento, ou depois da naturalidade quando ela vem em seguida.
+  const prof = b.match(/nascid[ao] em\s+[^,]+,\s*(?:natural d[eao]\s+[^,]+,\s*)?([^,]+?)\s*,/i)
   const rg = b.match(/identidade\s*(?:n\.º)?\s*([\dA-Z.\-]+)\s+([A-Z]{2,8})\s*[/-]\s*([A-Z]{2})\b/i)
   const cpf = b.match(/CPF(?:\/M[EF])?\s*:?\s*(?:sob\s+(?:o\s+)?)?(?:n(?:\.º|º|°|\.)?\s*)?((?:\d[\s.\-]?){10}\d)/i)
   const residencia = b.match(/residente[^]*$/i)
@@ -116,12 +123,8 @@ function lerSocios(texto) {
     const resto = t.slice(inicio, inicio + 1500)
     // O bloco termina no CEP que vem depois de "residente".
     const r = normalizar(resto)
-    const fim = r.search(/residente[^]*?CEP\s*[\d.\-]{8,10}(?:\s*,?\s*(?:em|na cidade de)\s+[^,.]+?\s*[-/]\s*[A-Z]{2}\b)?/i)
-    let bloco = r
-    if (fim >= 0) {
-      const mm = r.slice(fim).match(/residente[^]*?CEP\s*[\d.\-]{8,10}(?:\s*,?\s*(?:em|na cidade de)\s+[^,.]+?\s*[-/]\s*[A-Z]{2}\b)?/i)
-      bloco = r.slice(0, fim + mm[0].length)
-    }
+    const mm = r.match(new RegExp(`residente[^]*?${FIM_ENDERECO}`, 'iu'))
+    const bloco = mm ? r.slice(0, mm.index + mm[0].length) : r
     const socio = lerQualificacao(limparNome(m[1]), bloco)
     const chave = socio.cpf || socio.nome
     if (vistos.has(chave)) continue
@@ -153,13 +156,14 @@ function lerRazaoSocial(trecho, n) {
 function lerSede(n) {
   const estabelecida = n.match(/sede social estabelecida\s+(?:na|no|à|em)\s+(.*)/i)
   if (estabelecida) return lerEndereco(estabelecida[1])
-  const sede = n.match(/(?:com sede|terá sede|tem sede|sede da sociedade será)\s+(?:à|na|no|em)?\s*(.*)/i)
+  const sede = n.match(/(?:com sede|terá (?:sua )?sede|tem (?:sua )?sede|sede da sociedade será)\s+(?:à|na|no|em)?\s*(.*)/i)
   return lerEndereco(sede ? sede[1] : '')
 }
 
 function lerCapital(n, socios) {
   const capital = { total: null, valorQuota: null, totalQuotas: null, quotas: {}, integralizado: null }
-  const m = n.match(/capital social (?:é|será) de R\$\s*([\d.,]+)[^]*?dividido em\s*([\d.]+)[^]*?(?:quotas|cotas)\s+de\s+R\$\s*([\d.,]+)/i)
+  // "é de R$ X, dividido em N quotas de R$ V" ou "de R$ X ... representado por N quotas no valor de R$ V".
+  const m = n.match(/capital social (?:(?:é|será) )?de R\$\s*([\d.,]+)[^]*?(?:dividido|representado)\s+(?:em|por)\s*([\d.]+)[^]*?(?:quotas|cotas)\s+(?:de|no valor de)\s+R\$\s*([\d.,]+)/i)
   if (!m) return capital
   capital.total = Number(m[1].replace(/\./g, '').replace(',', '.'))
   capital.totalQuotas = Number(m[2].replace(/\./g, ''))
@@ -172,6 +176,7 @@ function lerCapital(n, socios) {
     const formas = [
       new RegExp(`${nome}\\s+R\\$\\s*[\\d.,]+\\s+(\\d{1,3}(?:\\.\\d{3})*|\\d+)(?![\\d,])`), // NOME R$ valor quotas
       new RegExp(`${nome}\\s+(\\d{1,3}(?:\\.\\d{3})*|\\d+)\\s+(?:R\\$|quotas|cotas)`), // NOME quotas R$ valor
+      new RegExp(`${nome}\\s+\\d{1,3}(?:,\\d+)?\\s*%?\\s+(\\d{1,3}(?:\\.\\d{3})*|\\d+)\\s+R\\$`), // NOME % quotas R$ valor
       new RegExp(`${nome}[^.;]{0,40}?(?:subscreve|subscreveu|detém|possui|integraliza)\\D{0,20}?(\\d{1,3}(?:\\.\\d{3})*|\\d+)\\s*(?:\\([^)]*\\)\\s*)?(?:quotas|cotas)`),
     ]
     for (const re of formas) {

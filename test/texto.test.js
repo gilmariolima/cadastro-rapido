@@ -56,3 +56,10 @@ test('vários arquivos são lidos em sequência', async () => {
 test('arquivo de tipo desconhecido lança erro claro', async () => {
   await assert.rejects(extrairTexto(fx('cartao.txt').replace('.txt', '.xyz'), { tessdata }), /Tipo de arquivo não suportado/)
 })
+
+test('cartão CNPJ em PDF (texto + brasão) não é tratado como carimbo', () => {
+  const { pareceDocumento } = require('../src/leitura/texto')
+  const fs = require('node:fs')
+  assert.equal(pareceDocumento(fs.readFileSync(fx('cartao-novo.txt'), 'utf8')), true)
+  assert.equal(pareceDocumento('Junta Comercial do Estado do Ceará. Certifico o registro em 01/02/2025 sob o número 0000000.'), false)
+})

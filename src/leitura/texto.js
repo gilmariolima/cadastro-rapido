@@ -56,8 +56,9 @@ function criarOcr(tessdata) {
   }
 }
 
-// Texto que parece contrato (e não só carimbo da Junta ou rodapé).
-const MARCAS_CONTRATO = /CPF|cl[aá]usula|s[oó]ci[oa]|capital social/i
+// Texto que parece documento de verdade (contrato, cartão CNPJ, QSA), e não só carimbo da Junta ou rodapé.
+const MARCAS_DOCUMENTO = /CPF|cl[aá]usula|s[oó]ci[oa]|capital social|CADASTRO NACIONAL DA PESSOA/i
+const pareceDocumento = (texto) => MARCAS_DOCUMENTO.test(texto)
 
 async function temImagem(pagina, OPS) {
   const ops = await pagina.getOperatorList()
@@ -76,7 +77,7 @@ async function lerPdf(caminho, ocr) {
     const texto = conteudo.items.map((i) => i.str + (i.hasEOL ? '\n' : '')).join('')
     const poucoTexto = texto.replace(/\s/g, '').length < MINIMO_POR_PAGINA
     // Escaneado com carimbo de texto: tem imagem e o texto não parece contrato.
-    const soCarimbo = !poucoTexto && !MARCAS_CONTRATO.test(texto) && (await temImagem(pagina, OPS))
+    const soCarimbo = !poucoTexto && !pareceDocumento(texto) && (await temImagem(pagina, OPS))
     if (!poucoTexto && !soCarimbo) {
       textos.push(texto)
       continue
@@ -132,4 +133,4 @@ async function extrairVarios(caminhos, { tessdata }) {
   }
 }
 
-module.exports = { extrairTexto, extrairVarios, prepararImagem }
+module.exports = { extrairTexto, extrairVarios, prepararImagem, pareceDocumento }

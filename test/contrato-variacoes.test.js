@@ -89,3 +89,42 @@ test('bairro depois do CEP: o apartamento vai para o complemento', () => {
   assert.equal(e.municipio, 'Fortaleza')
   assert.equal(e.uf, 'CE')
 })
+
+// Contrato unipessoal no formato do escritório (tabela % / quotas / valor) e cartão do layout novo.
+const fs = require('node:fs')
+const pathFx = require('node:path')
+const lerFx = (n) => fs.readFileSync(pathFx.join(__dirname, 'fixtures', n), 'utf8')
+
+test('unipessoal: profissão depois da naturalidade e bairro depois do CEP no sócio', () => {
+  const [s] = lerContrato(lerFx('contrato-unipessoal.txt')).socios
+  assert.equal(s.cpf, '11144477735')
+  assert.equal(s.profissao, 'Empresário')
+  assert.equal(s.endereco.complemento, 'Apto 101')
+  assert.equal(s.endereco.bairro, 'Vila Teste')
+  assert.equal(s.endereco.municipio, 'Fortaleza')
+})
+
+test('unipessoal: capital "representado por ... quotas no valor de" e tabela % quotas valor', () => {
+  const c = lerContrato(lerFx('contrato-unipessoal.txt'))
+  assert.equal(c.capital.total, 50000)
+  assert.equal(c.capital.totalQuotas, 50000)
+  assert.equal(c.capital.valorQuota, 1)
+  assert.equal(c.capital.integralizado, true)
+  assert.equal(c.capital.quotas['11144477735'], 50000)
+})
+
+test('unipessoal + cartão novo: ficha sem avisos de quadro e com início das atividades', () => {
+  const { lerCartao } = require('../src/leitura/cartao')
+  const ficha = montarFicha({ contrato: lerContrato(lerFx('contrato-unipessoal.txt')), cartao: lerCartao(lerFx('cartao-novo.txt')) })
+  assert.equal(ficha.empresa.razaoSocial, 'EXEMPLO PRODUCAO DE TESTES LTDA')
+  assert.equal(ficha.empresa.inicioAtividades, '11/02/2026')
+  assert.deepEqual(ficha.quadro.linhas[0], { socio: 0, quotas: 50000, integralizadas: 50000, aIntegralizar: 0, participacao: 100 })
+  assert.deepEqual(ficha.avisos, [])
+})
+
+test('sede "tem sua sede na": endereço da empresa vem do contrato', () => {
+  const c = lerContrato(lerFx('contrato-unipessoal.txt'))
+  assert.equal(c.sede.logradouro, 'Rua Modelo')
+  assert.equal(c.sede.bairro, 'Centro')
+  assert.equal(c.sede.cep, '60000002')
+})

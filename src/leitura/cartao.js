@@ -6,7 +6,9 @@ const ROTULOS = [
   ['cnpj', 'NÚMERO DE INSCRIÇÃO'],
   ['titulo', 'COMPROVANTE DE INSCRIÇÃO E DE SITUAÇÃO CADASTRAL'],
   ['abertura', 'DATA DE ABERTURA'],
+  ['inscricao', 'DATA DE INSCRIÇÃO NO CNPJ'], // layout novo do cartão
   ['razaoSocial', 'NOME EMPRESARIAL'],
+  ['constituicao', 'DATA DE CONSTITUIÇÃO'],
   ['nomeFantasia', 'TÍTULO DO ESTABELECIMENTO (NOME DE FANTASIA)'],
   ['porte', 'PORTE'],
   ['principal', 'CÓDIGO E DESCRIÇÃO DA ATIVIDADE ECONÔMICA PRINCIPAL'],
@@ -81,7 +83,7 @@ function lerCartao(texto) {
       uf: (v.uf || '').slice(0, 2),
       cep: soDigitos(v.cep),
     },
-    abertura: (String(v.abertura ?? '').match(/\d{2}\/\d{2}\/\d{4}/) || [''])[0],
+    abertura: (String(v.abertura || v.inscricao || '').match(/\d{2}\/\d{2}\/\d{4}/) || [''])[0],
   }
 }
 
