@@ -1,7 +1,7 @@
 // Variações reais de redação e de OCR que a leitura precisa aguentar (dados fictícios).
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { lerContrato } = require('../src/leitura/contrato')
+const { lerContrato, lerEndereco } = require('../src/leitura/contrato')
 const { montarFicha, AVISOS } = require('../src/leitura/ficha')
 
 const BELTRANO = 'BELTRANO EXEMPLO, brasileiro, solteiro, maior, natural de Caucaia-CE, nascido em 10/01/1980, comerciante, portador da cédula de identidade n.º 7654321 SSP/CE, inscrito no CPF sob o n.º 111.444.777-35, residente e domiciliado na Rua A n.º 1, bairro Centro, CEP 61.600-000, em Caucaia-CE;'
@@ -77,4 +77,15 @@ test('tabela de quotas em outras ordens e quotas por extenso', () => {
   const subscreve = base.replace(/BELTRANO EXEMPLO R\$[^\n]*\n/, '').replace(/SANDRA EXEMPLO R\$[^\n]*\n/, '')
     .replace('assim distribuídas:', 'assim distribuídas: o sócio BELTRANO EXEMPLO subscreve 6.000 quotas e a sócia SANDRA EXEMPLO subscreve 4.000 quotas.')
   assert.deepEqual(lerContrato(subscreve).capital.quotas, { '52998224725': 4000, '11144477735': 6000 })
+})
+
+test('bairro depois do CEP: o apartamento vai para o complemento', () => {
+  const e = lerEndereco('residente e domiciliado na Rua Exemplo n.º 151, Apto 101, CEP 60.813-530, bairro Vila Teste, em Fortaleza-CE;')
+  assert.equal(e.logradouro, 'Rua Exemplo')
+  assert.equal(e.numero, '151')
+  assert.equal(e.complemento, 'Apto 101')
+  assert.equal(e.bairro, 'Vila Teste')
+  assert.equal(e.cep, '60813530')
+  assert.equal(e.municipio, 'Fortaleza')
+  assert.equal(e.uf, 'CE')
 })

@@ -42,10 +42,12 @@ function semAcento(s) {
 // O trecho entre o número e o CEP é curto (até 120 letras): não pula para outro endereço do texto.
 // Sem a palavra "bairro", o bairro é o último pedaço antes do CEP.
 function lerEndereco(trecho) {
-  const re = new RegExp(`(${LOGRADOURO}[^,]*?)\\s*,?\\s*n\\.º\\s*([^,\\s]+)\\s*,\\s*([^]{0,120}?)\\s*,?\\s*CEP\\s*([\\d.\\-]{8,10})(?:\\s*,?\\s*(?:em|na cidade de)\\s+([^,.]+?)\\s*[-/]\\s*([A-Z]{2})\\b)?`, 'iu')
+  const re = new RegExp(`(${LOGRADOURO}[^,]*?)\\s*,?\\s*n\\.º\\s*([^,\\s]+)\\s*,\\s*([^]{0,120}?)\\s*,?\\s*CEP\\s*([\\d.\\-]{8,10})(?:\\s*,?\\s*bairro\\s+([^,;]+?)(?=\\s*[,;.]|\\s+(?:em|na cidade de)\\s|$))?(?:\\s*,?\\s*(?:em|na cidade de)\\s+([^,.]+?)\\s*[-/]\\s*([A-Z]{2})\\b)?`, 'iu')
   const m = trecho.match(re)
   if (!m) return { logradouro: '', numero: '', complemento: '', bairro: '', municipio: '', uf: '', cep: '' }
   const partes = m[3].split(',').map((p) => p.trim()).filter(Boolean)
+  // Bairro depois do CEP: tudo entre o número e o CEP é complemento.
+  if (m[5]) partes.push(`bairro ${m[5].trim()}`)
   let i = partes.findIndex((p) => /^bairro\s/i.test(p))
   if (i < 0) i = partes.length - 1
   return {
@@ -53,8 +55,8 @@ function lerEndereco(trecho) {
     numero: m[2].trim(),
     complemento: partes.slice(0, Math.max(i, 0)).join(', '),
     bairro: i >= 0 ? partes[i].replace(/^bairro\s+/i, '') : '',
-    municipio: (m[5] || '').trim(),
-    uf: (m[6] || '').toUpperCase(),
+    municipio: (m[6] || '').trim(),
+    uf: (m[7] || '').toUpperCase(),
     cep: soDigitos(m[4]),
   }
 }
