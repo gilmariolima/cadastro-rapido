@@ -1,6 +1,6 @@
 {
   "tela": "socio",
-  "versao": 2,
+  "versao": 3,
   "nome": "Sócio (Controle > Sócios), aba Geral",
   "comeco": "C.P.F.",
   "janela": "Sócio",
@@ -22,7 +22,7 @@
     { "pular": "Tipo de Imóvel" }, { "tecla": "Tab" },
     { "campo": "nascimento", "formato": "data" }, { "tecla": "Tab" },
     { "campo": "sexo", "formato": "sexo" }, { "tecla": "Tab" },
-    { "campo": "estadoCivil", "formato": "inicial" }, { "tecla": "Tab" },
+    { "campo": "estadoCivil", "formato": "estadoCivil" }, { "tecla": "Tab" },
     { "tecla": "Tab" }, { "tecla": "Tab" }, { "tecla": "Tab" },
     { "campo": "rg.numero" }, { "tecla": "Tab" },
     { "campo": "rg.orgao" }, { "tecla": "Tab" },

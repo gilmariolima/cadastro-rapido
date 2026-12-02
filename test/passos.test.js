@@ -98,5 +98,15 @@ test('roteiro do sócio: o País não é parada do Tab (o Domínio pula da UF pa
   const roteiro = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'roteiros', 'socio.json'), 'utf8'))
   const i = roteiro.passos.findIndex((p) => p.campo === 'endereco.uf')
   assert.deepEqual(roteiro.passos.slice(i, i + 3), [{ campo: 'endereco.uf' }, { tecla: 'Tab' }, { campo: 'endereco.cep', formato: 'digitos' }])
-  assert.equal(roteiro.passos.find((p) => p.campo === 'estadoCivil').formato, 'inicial')
+  assert.equal(roteiro.passos.find((p) => p.campo === "estadoCivil").formato, "estadoCivil")
+})
+
+test('estado civil na ordem da lista do Domínio (Solteiro, Casado, Viúvo, Divorciado, Concubinato, Separado, União)', () => {
+  const tecla = (v) => montarComandos({ passos: [{ campo: 'e', formato: 'estadoCivil' }] }, { e: v }).comandos.filter((c) => 'texto' in c).map((c) => c.texto).join('|')
+  assert.equal(tecla('Solteiro'), 'S')
+  assert.equal(tecla('Casado'), 'C')
+  assert.equal(tecla('Viúvo'), 'V')
+  assert.equal(tecla('Divorciado'), 'D')
+  assert.equal(tecla('Separado'), 'SS')
+  assert.equal(tecla('União estável'), 'U')
 })

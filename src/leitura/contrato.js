@@ -169,13 +169,13 @@ function lerCapital(n, socios) {
   capital.totalQuotas = Number(m[2].replace(/\./g, ''))
   capital.valorQuota = Number(m[3].replace(/\./g, '').replace(',', '.'))
   const clausula = n.slice(m.index, m.index + 600)
-  if (/totalmente\s+(?:subscritas\s+e\s+)?integralizad/i.test(clausula)) capital.integralizado = true
+  if (/totalmente\s+(?:subscrit[oa]s?\s+e\s+)?integralizad/i.test(clausula)) capital.integralizado = true
   for (const s of socios) {
     if (!s.cpf) continue
     const nome = escaparRegex(s.nome)
     const formas = [
       new RegExp(`${nome}\\s+R\\$\\s*[\\d.,]+\\s+(\\d{1,3}(?:\\.\\d{3})*|\\d+)(?![\\d,])`), // NOME R$ valor quotas
-      new RegExp(`${nome}\\s+(\\d{1,3}(?:\\.\\d{3})*|\\d+)\\s+(?:R\\$|quotas|cotas)`), // NOME quotas R$ valor
+      new RegExp(`${nome}\\s+(\\d{1,3}(?:\\.\\d{3})*|\\d+)\\s+(?:R\\$|quotas|cotas|[\\d.]+,\\d{2})`), // NOME quotas [R$] valor
       new RegExp(`${nome}\\s+\\d{1,3}(?:,\\d+)?\\s*%?\\s+(\\d{1,3}(?:\\.\\d{3})*|\\d+)\\s+R\\$`), // NOME % quotas R$ valor
       new RegExp(`${nome}[^.;]{0,40}?(?:subscreve|subscreveu|detém|possui|integraliza)\\D{0,20}?(\\d{1,3}(?:\\.\\d{3})*|\\d+)\\s*(?:\\([^)]*\\)\\s*)?(?:quotas|cotas)`),
     ]

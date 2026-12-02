@@ -17,6 +17,9 @@ function formatar(valor, formato) {
     // Listas do Domínio escolhem pela primeira letra de cada tecla: digitar a palavra inteira pula de opção.
     case 'sexo': return valor === 'F' || valor === 'M' ? valor : ''
     case 'inicial': return String(valor).trim().charAt(0).toUpperCase()
+    // Lista do Domínio: Solteiro, Casado, Viúvo, Divorciado, Concubinato, Separado Judicialmente, União Estável.
+    // A 2ª tecla S passa de Solteiro para Separado.
+    case 'estadoCivil': return /^separad/i.test(String(valor).trim()) ? 'SS' : String(valor).trim().charAt(0).toUpperCase()
     default: return String(valor)
   }
 }

@@ -128,3 +128,11 @@ test('sede "tem sua sede na": endereço da empresa vem do contrato', () => {
   assert.equal(c.sede.bairro, 'Centro')
   assert.equal(c.sede.cep, '60000002')
 })
+
+test('"já totalmente subscrito e integralizado" conta como integralizado', () => {
+  const capital = 'Terceira - O capital social é de R$ 5.000,00 (cinco mil reais) dividido em 5.000 (cinco mil) quotas de R$ 1,00 (um real) cada uma, já totalmente subscrito e integralizado neste ato em moeda corrente do país pelo sócio da seguinte forma:\nSócio No. de Cotas Valor\nBELTRANO EXEMPLO 5.000 5.000,00\nTotal 5.000 5.000,00\n'
+  const c = lerContrato(`CONTRATO SOCIAL\nEXEMPLO LTDA\n\n${BELTRANO}\n\n${capital}\nFortaleza - CE, 20 de janeiro de 2025`)
+  assert.equal(c.capital.total, 5000)
+  assert.equal(c.capital.integralizado, true)
+  assert.equal(c.capital.quotas['11144477735'], 5000)
+})
