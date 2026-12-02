@@ -9,21 +9,26 @@ const PROCESSOS_PROIBIDOS = new Set([
 ])
 
 async function executar(comandos, { teclado, janelaEsperada, processoEsperado = '', parado = () => false }) {
+  let visto = ''
+  // Vale o título da janela da frente ou o de qualquer janela entre ela e o campo com o cursor
+  // (no Domínio, "Sócio ()" é uma janela de dentro da janela principal).
   const naJanela = async () => {
     const j = await teclado.janela()
     const titulo = String((j && j.titulo) ?? j ?? '')
+    const titulos = [...((j && j.titulos) || []), titulo].map(String).filter(Boolean)
     const processo = String((j && j.processo) || '').toLowerCase()
-    if (!titulo.includes(janelaEsperada)) return false
+    visto = `${titulos[0] || '(sem título)'}${processo ? ` (${processo})` : ''}`
+    if (!titulos.some((t) => t.includes(janelaEsperada))) return false
     if (PROCESSOS_PROIBIDOS.has(processo)) return false
     if (processoEsperado && processo !== processoEsperado.toLowerCase()) return false
     return true
   }
-  if (!(await naJanela())) return { ok: false, motivo: 'janela', indice: 0 }
+  if (!(await naJanela())) return { ok: false, motivo: 'janela', indice: 0, visto }
   for (let i = 0; i < comandos.length; i++) {
     if (parado()) return { ok: false, motivo: 'esc', indice: i }
     const c = comandos[i]
     if ('pausa' in c) { await esperar(c.pausa); continue }
-    if (!(await naJanela())) return { ok: false, motivo: 'janela', indice: i }
+    if (!(await naJanela())) return { ok: false, motivo: 'janela', indice: i, visto }
     await teclado.enviar(c)
   }
   return { ok: true }

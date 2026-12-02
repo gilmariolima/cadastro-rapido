@@ -67,7 +67,7 @@ function criarTeclado({ script = path.join(__dirname, 'teclado.ps1'), prazoInici
     async enviar(cmd) { await pedir(cmd) },
     async janela() {
       const r = await pedir({ janela: true })
-      return { titulo: r.titulo || '', processo: r.processo || '' }
+      return { titulo: r.titulo || '', processo: r.processo || '', titulos: [].concat(r.titulos || []).map(String) }
     },
     fechar() {
       if (proc) { try { proc.stdin.end() } catch { /* já fechado */ } }

@@ -247,7 +247,7 @@ async function preencher(tela, indiceSocio = 0) {
   if (r.motivo === 'ocupado') return status('O robô ainda está digitando. Espere terminar ou aperte Esc.', 'erro')
   const aMao = r.aMao && r.aMao.length ? ` Preencher à mão: ${r.aMao.join(', ')}.` : ''
   if (r.ok) return status(`Pronto. Confira e clique em Gravar no Domínio.${aMao}`, 'ok')
-  if (r.motivo === 'janela') return status(`Parou: a janela da frente não é ${r.janela}.${r.indice ? ` Parado no campo ${r.campo}.` : ''}`, 'erro')
+  if (r.motivo === 'janela') return status(`Parou: a janela da frente não é ${r.janela}${r.visto ? ` (estava: ${r.visto})` : ''}.${r.indice ? ` Parado no campo ${r.campo}.` : ''}`, 'erro')
   if (r.motivo === 'esc') return status(`Parado no campo ${r.campo}.`, 'erro')
   if (r.motivo === 'atalho') return status('O F9 está em uso por outro programa. Feche-o e tente de novo.', 'erro')
   status(`Erro no robô: ${r.mensagem || r.motivo}`, 'erro')

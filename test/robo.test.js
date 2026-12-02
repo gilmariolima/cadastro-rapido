@@ -29,7 +29,7 @@ test('digita tudo quando a janela é a certa', async () => {
 test('não digita nada se a janela da frente não é a esperada', async () => {
   const t = tecladoFalso(['Bloco de notas'])
   const r = await executar(comandos, { teclado: t, janelaEsperada: 'Sócio', parado: () => false })
-  assert.deepEqual(r, { ok: false, motivo: 'janela', indice: 0 })
+  assert.deepEqual(r, { ok: false, motivo: 'janela', indice: 0, visto: 'Bloco de notas (contabil.exe)' })
   assert.equal(t.enviados.length, 0)
 })
 
@@ -37,7 +37,7 @@ test('confere a janela antes de cada tecla, não só antes do texto', async () =
   // 1ª conferência (antes de tudo) e 2ª (antes do A) ok; 3ª (antes do Tab) já é outra janela.
   const t = tecladoFalso(['Sócio (X)', 'Sócio (X)', 'Bloco de notas'])
   const r = await executar(comandos, { teclado: t, janelaEsperada: 'Sócio', parado: () => false })
-  assert.deepEqual(r, { ok: false, motivo: 'janela', indice: 2 })
+  assert.deepEqual(r, { ok: false, motivo: 'janela', indice: 2, visto: 'Bloco de notas (contabil.exe)' })
   assert.deepEqual(nomes(t), ['A'])
 })
 
@@ -72,4 +72,17 @@ test('Esc para a digitação', async () => {
   assert.equal(r.ok, false)
   assert.equal(r.motivo, 'esc')
   assert.equal(t.enviados.length, 1)
+})
+
+test('janela de dentro do Domínio: aceita quando o título está na cadeia da janela com o cursor', async () => {
+  const t = tecladoFalso([{ titulo: 'Domínio Escrita Fiscal', processo: 'contabil.exe', titulos: ['Sócio ()', 'Domínio Escrita Fiscal'] }])
+  const r = await executar(comandos, { teclado: t, janelaEsperada: 'Sócio', parado: () => false })
+  assert.deepEqual(r, { ok: true })
+  assert.deepEqual(nomes(t), ['A', 'Tab', 'B', 'Tab', 'C'])
+})
+
+test('ao parar pela janela, informa o título e o programa que estavam na frente', async () => {
+  const t = tecladoFalso([{ titulo: 'Domínio Escrita Fiscal', processo: 'contabil.exe', titulos: ['Parâmetros', 'Domínio Escrita Fiscal'] }])
+  const r = await executar(comandos, { teclado: t, janelaEsperada: 'Sócio', parado: () => false })
+  assert.deepEqual(r, { ok: false, motivo: 'janela', indice: 0, visto: 'Parâmetros (contabil.exe)' })
 })

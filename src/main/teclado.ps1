@@ -24,6 +24,12 @@ public static class Teclado {
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int max);
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr h);
+  [StructLayout(LayoutKind.Sequential)]
+  struct RECT { public int l, t, r, b; }
+  [StructLayout(LayoutKind.Sequential)]
+  struct GUITHREADINFO { public int cbSize; public uint flags; public IntPtr hwndActive, hwndFocus, hwndCapture, hwndMenuOwner, hwndMoveSize, hwndCaret; public RECT rcCaret; }
+  [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint thread, ref GUITHREADINFO info);
 
   const uint UNICODE = 0x0004, SOLTAR = 0x0002;
 
@@ -55,6 +61,28 @@ public static class Teclado {
     return sb.ToString();
   }
 
+  static string Titulo(IntPtr h) {
+    var sb = new StringBuilder(512);
+    GetWindowText(h, sb, 512);
+    return sb.ToString();
+  }
+
+  // Títulos do campo com o cursor até a janela da frente (janelas de dentro, como "Sócio ()" no Domínio).
+  public static string[] Titulos() {
+    var lista = new System.Collections.Generic.List<string>();
+    uint pid;
+    uint thread = GetWindowThreadProcessId(GetForegroundWindow(), out pid);
+    var info = new GUITHREADINFO();
+    info.cbSize = Marshal.SizeOf(typeof(GUITHREADINFO));
+    if (!GetGUIThreadInfo(thread, ref info)) return lista.ToArray();
+    IntPtr h = info.hwndFocus != IntPtr.Zero ? info.hwndFocus : info.hwndActive;
+    for (int n = 0; h != IntPtr.Zero && n < 30; n++, h = GetParent(h)) {
+      string t = Titulo(h);
+      if (t.Length > 0) lista.Add(t);
+    }
+    return lista.ToArray();
+  }
+
   public static string Processo() {
     uint pid;
     GetWindowThreadProcessId(GetForegroundWindow(), out pid);
@@ -84,7 +112,7 @@ while ($null -ne ($linha = [Console]::In.ReadLine())) {
       if ([string]$c.atalho -notmatch '^Alt\+([A-Z0-9])$') { throw "Atalho desconhecido: $($c.atalho)" }
       [Teclado]::ComAlt([uint16][char]$Matches[1]); Responder @{ ok = $true }
     }
-    elseif ($c.janela) { Responder @{ titulo = [Teclado]::Janela(); processo = [Teclado]::Processo() } }
+    elseif ($c.janela) { Responder @{ titulo = [Teclado]::Janela(); processo = [Teclado]::Processo(); titulos = @([Teclado]::Titulos()) } }
     else { throw 'Comando desconhecido' }
   } catch {
     Responder @{ erro = "$_" }
