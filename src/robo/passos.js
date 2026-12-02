@@ -56,6 +56,8 @@ function montarComandos(roteiro, dados, { calibrar = false } = {}) {
         empurrar({ tecla: p.tecla })
       } else if ('atalho' in p) {
         empurrar({ atalho: p.atalho }, { pausa })
+      } else if ('esperar' in p) {
+        empurrar({ pausa: Number(p.esperar) || 0 })
       } else if ('pular' in p) {
         if (!aMao.includes(p.pular)) aMao.push(p.pular)
       } else if ('repetir' in p) {

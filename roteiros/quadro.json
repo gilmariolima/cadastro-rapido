@@ -1,23 +1,20 @@
 {
   "tela": "quadro",
-  "versao": 1,
+  "versao": 2,
   "nome": "Empresas, aba Quadro Societário",
-  "comeco": "Data (com a aba já em modo de inclusão)",
+  "comeco": "Data",
   "janela": "Empresas",
   "pausa": 150,
   "passos": [
     { "campo": "quadro.data", "formato": "data" }, { "tecla": "Tab" },
-    { "campo": "quadro.capitalTotal", "formato": "valor" }, { "tecla": "Tab" },
-    { "fixo": "0,00" }, { "tecla": "Tab" },
+    { "campo": "quadro.capitalTotal", "formato": "valor" },
     { "repetir": "quadro.linhas", "passos": [
-      { "atalho": "Alt+I" },
-      { "campo": "socio.cpf", "formato": "digitos" }, { "tecla": "Tab" },
-      { "tecla": "Tab" },
+      { "atalho": "Alt+I" }, { "esperar": 500 },
+      { "campo": "socio.cpf", "formato": "digitos" }, { "tecla": "Enter" }, { "esperar": 1000 },
       { "campo": "participacao", "formato": "valor" }, { "tecla": "Tab" },
       { "campo": "integralizadas", "formato": "inteiro" }, { "tecla": "Tab" },
-      { "campo": "aIntegralizar", "formato": "inteiro" }, { "tecla": "Tab" },
       { "tecla": "Tab" },
-      { "campo": "quadro.valorQuota", "formato": "valor" }, { "tecla": "Tab" }
+      { "campo": "quadro.valorQuota", "formato": "valor" }
     ] }
   ]
 }

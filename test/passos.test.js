@@ -110,3 +110,15 @@ test('estado civil na ordem da lista do Domínio (Solteiro, Casado, Viúvo, Divo
   assert.equal(tecla('Separado'), 'SS')
   assert.equal(tecla('União estável'), 'U')
 })
+
+test('passo esperar vira uma pausa (o Domínio puxa o nome do sócio depois do Enter)', () => {
+  const r = montarComandos({ pausa: 10, passos: [{ tecla: 'Enter' }, { esperar: 800 }, { tecla: 'Tab' }] }, {})
+  assert.deepEqual(r.comandos, [{ tecla: 'Enter' }, { pausa: 800 }, { tecla: 'Tab' }])
+})
+
+test('roteiro do quadro segue o passo a passo do escritório', () => {
+  const roteiro = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'roteiros', 'quadro.json'), 'utf8'))
+  const dados = { quadro: { data: '11/10/2023', capitalTotal: 5000, valorQuota: 1, linhas: [{ socio: 0, quotas: 5000, integralizadas: 5000, aIntegralizar: 0, participacao: 100 }] }, socios: [{ cpf: '11144477735' }] }
+  const seq = montarComandos(roteiro, dados).comandos.filter((c) => !('pausa' in c)).map((c) => c.texto ?? c.tecla ?? c.atalho)
+  assert.deepEqual(seq, ['11102023', 'Tab', '5000,00', 'Alt+I', '11144477735', 'Enter', '100,00', 'Tab', '5000', 'Tab', 'Tab', '1,00'])
+})
